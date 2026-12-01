@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 790" width="920" height="790">
+  <defs>
+    <style>
+      .bg { fill: #0d1117; }
+      .card { fill: #161b22; stroke: #30363d; stroke-width: 1.5; }
+      .header-bar { fill: #1f242c; }
+      .title { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; font-size: 24px; font-weight: bold; fill: #f0f6fc; }
+      .subtitle { font-family: 'Consolas', 'Malgun Gothic', monospace; font-size: 13px; fill: #8b949e; }
+      .label { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; font-size: 16px; font-weight: bold; fill: #58a6ff; }
+      .label-warn { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; font-size: 16px; font-weight: bold; fill: #f78166; }
+      .label-ok { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; font-size: 16px; font-weight: bold; fill: #3fb950; }
+      .text { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; font-size: 14.5px; fill: #c9d1d9; }
+      .step-num { font-family: 'Consolas', sans-serif; font-size: 14px; font-weight: bold; fill: #0d1117; }
+      .code { font-family: 'Consolas', 'Courier New', monospace; font-size: 13.5px; fill: #79c0ff; font-weight: bold; }
+      .badge-bg { fill: #1f6feb; }
+      .complexity-badge { fill: #238636; }
+      .complexity-text { font-family: 'Consolas', sans-serif; font-size: 15px; font-weight: bold; fill: #ffffff; }
+      .divider { stroke: #21262d; stroke-width: 1; }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect width="920" height="790" class="bg" rx="14" />
+
+  <!-- Main Card -->
+  <rect x="24" y="24" width="872" height="742" rx="12" class="card" />
+
+  <!-- Header -->
+  <path d="M 24 36 Q 24 24 36 24 L 884 24 Q 896 24 896 36 L 896 92 L 24 92 Z" class="header-bar" />
+  <line x1="24" y1="92" x2="896" y2="92" class="divider" />
+  <circle cx="52" cy="58" r="7" fill="#ff5f56" />
+  <circle cx="74" cy="58" r="7" fill="#ffbd2e" />
+  <circle cx="96" cy="58" r="7" fill="#27c93f" />
+  <text x="122" y="65" class="title">코요테 타임 (Coyote Time) 알고리즘 명세</text>
+  <text x="720" y="63" class="subtitle">CookieRun · DeltaTime</text>
+
+  <!-- Section 1: 문제 -->
+  <rect x="44" y="110" width="832" height="88" rx="8" fill="#0d1117" stroke="#30363d" stroke-width="1" />
+  <text x="64" y="138" class="label">● 문제 (Problem)</text>
+  <text x="64" y="164" class="text">캐릭터가 발판 끝에서 떨어지기 시작한 순간부터 설정된 유예 시간(예: 50ms, 100ms)이 지나기 전인지 매 프레임</text>
+  <text x="64" y="186" class="text">추적하고, 아직 점프하지 않은 상태라면 공중에 떠 있어도 1단 점프를 허용해야 한다.</text>
+
+  <!-- Section 2: 단계 -->
+  <rect x="44" y="212" width="832" height="236" rx="8" fill="#0d1117" stroke="#30363d" stroke-width="1" />
+  <text x="64" y="240" class="label">● 단계 (Steps)</text>
+
+  <!-- Step 1 -->
+  <circle cx="74" cy="268" r="11" class="badge-bg" />
+  <text x="70" y="273" class="step-num">1</text>
+  <text x="96" y="273" class="text">매 프레임 지면 충돌을 검사해 발판 위에 있다면 <tspan class="code">coyoteTimeCounter</tspan>를 설정된 유예 시간</text>
+  <text x="96" y="295" class="text">(<tspan class="code">coyoteTimeMs / 1000</tspan>)으로 채우고 점프 여부(<tspan class="code">hasJumped</tspan>)를 초기화한다.</text>
+
+  <!-- Step 2 -->
+  <circle cx="74" cy="330" r="11" class="badge-bg" />
+  <text x="70" y="335" class="step-num">2</text>
+  <text x="96" y="335" class="text">발판에서 벗어나 공중에 떠 있는 동안 매 프레임 <tspan class="code">coyoteTimeCounter</tspan>에서 경과 시간(<tspan class="code">deltaTime</tspan>)만큼</text>
+  <text x="96" y="357" class="text">차감한다. (0 미만으로 내려가지 않게 제한)</text>
+
+  <!-- Step 3 -->
+  <circle cx="74" cy="392" r="11" class="badge-bg" />
+  <text x="70" y="397" class="step-num">3</text>
+  <text x="96" y="397" class="text">점프 입력 시 <tspan class="code">hasJumped</tspan>가 거짓이고 <tspan class="code">coyoteTimeCounter &gt; 0</tspan>이면 점프를 실행한 뒤, 즉시</text>
+  <text x="96" y="419" class="text"><tspan class="code">coyoteTimeCounter</tspan>를 <tspan class="code">0</tspan>으로 만들고 <tspan class="code">hasJumped</tspan>를 참으로 바꿔 중복 점프를 차단한다.</text>
+
+  <!-- Section 3: 쓰는 곳 & 시간 복잡도 (2 Columns) -->
+  <!-- Left: 쓰는 곳 -->
+  <rect x="44" y="462" width="510" height="112" rx="8" fill="#0d1117" stroke="#30363d" stroke-width="1" />
+  <text x="64" y="490" class="label">● 쓰는 곳 (클래스 · 메서드)</text>
+  <text x="64" y="520" class="text">• <tspan class="code">Cookie.Update(float deltaTime)</tspan> : 타이머 충전 및 차감</text>
+  <text x="64" y="548" class="text">• <tspan class="code">Cookie.Jump()</tspan> : 유예 시간 내 점프 허용 판정</text>
+
+  <!-- Right: 시간 복잡도 -->
+  <rect x="568" y="462" width="308" height="112" rx="8" fill="#0d1117" stroke="#30363d" stroke-width="1" />
+  <text x="588" y="490" class="label-ok">● 시간 복잡도</text>
+  <rect x="588" y="505" width="66" height="28" rx="6" class="complexity-badge" />
+  <text x="605" y="524" class="complexity-text">O(1)</text>
+  <text x="664" y="524" class="text">단순 대입 · 뺄셈 · 비교</text>
+  <text x="588" y="552" class="subtitle">프레임당 상수 횟수 연산 수행</text>
+
+  <!-- Section 4: 실제 게임과 다른 점 -->
+  <rect x="44" y="588" width="832" height="158" rx="8" fill="#0d1117" stroke="#30363d" stroke-width="1" />
+  <text x="64" y="616" class="label-warn">● 실제 게임과 다른 점 (단순화된 부분)</text>
+
+  <text x="64" y="646" class="text">1. <tspan font-weight="bold" fill="#f0f6fc">시간(ms) 기준 고정 유예 적용:</tspan> 실제 상용 플랫포머 게임은 캐릭터의 이동 속도나 발판 기울기에 따라</text>
+  <text x="82" y="668" class="text">허용 거리를 보정하기도 하지만, 여기서는 <tspan class="code">deltaTime</tspan> 기반 순수 시간(50ms/100ms)만 카운트하도록 단순화했다.</text>
+
+  <text x="64" y="700" class="text">2. <tspan font-weight="bold" fill="#f0f6fc">점프 버퍼링(Jump Buffering) 제외:</tspan> 착지 직전 미리 누른 점프 키를 기억해 착지 순간 실행해 주는</text>
+  <text x="82" y="722" class="text">버퍼링 알고리즘은 제외하고, 오직 발판 이탈 직후 유예 시간만 판정한다.</text>
+</svg>

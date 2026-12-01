@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>쿠키런 코요테 타임(0ms/50ms/100ms) & 자료구조 벤치마크 UI</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --blue: #38bdf8;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --pink: #f472b6;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px;
+    line-height: 1.5;
+  }
+  .container { max-width: 1180px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 16px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  }
+  h1 { font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .badge { font-size: 0.78rem; background: rgba(56,189,248,0.15); color: var(--blue); padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(56,189,248,0.4); }
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    background: var(--card); padding: 14px 18px; border-radius: 12px; border: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .control-group { display: flex; align-items: center; gap: 8px; }
+  label { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+  select, button {
+    background: #0f172a; color: var(--text); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 8px; font-size: 0.88rem; cursor: pointer;
+  }
+  button.primary {
+    background: #2563eb; border-color: #3b82f6; font-weight: 600; transition: 0.15s;
+  }
+  button.primary:hover { background: #1d4ed8; }
+  .grid-4 {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+  }
+  .card-title { font-size: 0.82rem; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .card-value { font-size: 1.55rem; font-weight: 800; margin-bottom: 4px; }
+  .card-sub { font-size: 0.8rem; color: var(--muted); }
+  .grid-2 {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(500px, 1fr)); gap: 20px; margin-bottom: 24px;
+  }
+  canvas { width: 100%; height: 290px; background: #0b1120; border-radius: 10px; border: 1px solid var(--border); margin-top: 12px; }
+  h2 { font-size: 1.05rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .legend { display: flex; gap: 14px; font-size: 0.78rem; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.88rem; }
+  th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; background: rgba(15,23,42,0.5); }
+  .bar-wrap { width: 100%; background: #0f172a; height: 10px; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s; }
+  .pill { padding: 2px 8px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; }
+  .o1 { background: rgba(52,211,153,0.15); color: var(--green); }
+  .on { background: rgba(248,113,113,0.15); color: var(--red); }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>🍪 쿠키런 코요테 타임 &amp; 자료구조 통합 벤치마크 <span class="badge">Live Performance UI</span></h1>
+      <p style="color:var(--muted); font-size:0.88rem; margin-top:4px;">1단 점프 코요테 타임(0ms/50ms/100ms) 유예 거리 및 기기 FPS별 생존 판정 + 자료구조 Big-O 실측 벤치마크</p>
+    </div>
+    <button class="primary" onclick="runAllBenchmarks()">⚡ 벤치마크 다시 측정</button>
+  </header>
+
+  <div class="controls">
+    <div class="control-group">
+      <label for="charSelect">🏃 캐릭터 속도:</label>
+      <select id="charSelect" onchange="runAllBenchmarks()">
+        <option value="320">용감한 쿠키 (320 px/s · HP 100)</option>
+        <option value="420">닌자 맛 쿠키 (420 px/s · HP 85)</option>
+        <option value="270">근육 맛 쿠키 (270 px/s · HP 135)</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="fpsSelect">🖥 기기 성능 (FPS):</label>
+      <select id="fpsSelect" onchange="runAllBenchmarks()">
+        <option value="144">고주사율 (144 FPS / dt 6.9ms)</option>
+        <option value="60" selected>표준 기기 (60 FPS / dt 16.7ms)</option>
+        <option value="30">저사양 기기 (30 FPS / dt 33.3ms)</option>
+        <option value="15">극저사양 기기 (15 FPS / dt 66.7ms)</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="nSelect">📦 활성 오브젝트 수 (N):</label>
+      <select id="nSelect" onchange="runAllBenchmarks()">
+        <option value="5000">최대 5,000 개</option>
+        <option value="15000" selected>최대 15,000 개</option>
+        <option value="30000">최대 30,000 개</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- 요약 카드 4종 -->
+  <div class="grid-4">
+    <div class="card">
+      <div class="card-title">코요테 타임 50ms / 100ms 유효 거리</div>
+      <div class="card-value" style="color:var(--pink)" id="cardCoyoteDist">-</div>
+      <div class="card-sub" id="cardCoyoteSub">발판 이탈 후 1단 점프 허용 픽셀</div>
+    </div>
+    <div class="card">
+      <div class="card-title">코요테 100ms 발판 이탈 구제율</div>
+      <div class="card-value" style="color:var(--green)" id="cardRescueRate">-</div>
+      <div class="card-sub" id="cardRescueSub">10,000회 랜덤 타이밍 입력 시뮬레이션</div>
+    </div>
+    <div class="card">
+      <div class="card-title">원형 큐 Dequeue vs Array.shift()</div>
+      <div class="card-value" style="color:var(--blue)" id="cardQueueSpeedup">-</div>
+      <div class="card-sub" id="cardQueueSub">O(1) vs O(N) 실측 속도 배율</div>
+    </div>
+    <div class="card">
+      <div class="card-title">동적 배열 스왑 제거 vs splice()</div>
+      <div class="card-value" style="color:var(--yellow)" id="cardSwapSpeedup">-</div>
+      <div class="card-sub" id="cardSwapSub">O(1) vs O(N) 화면 이탈 객체 제거</div>
+    </div>
+  </div>
+
+  <!-- 차트 2종 -->
+  <div class="grid-2">
+    <div class="card">
+      <h2>
+        <span>1. 코요테 타임(0·50·100ms) &amp; FPS별 점프 성공률</span>
+        <span class="pill o1">O(1) 판정</span>
+      </h2>
+      <div class="legend">
+        <span><i class="dot" style="background:#f87171"></i>0 ms (없음)</span>
+        <span><i class="dot" style="background:#fbbf24"></i>50 ms (0.05s)</span>
+        <span><i class="dot" style="background:#f472b6"></i>100 ms (0.10s)</span>
+      </div>
+      <canvas id="coyoteChart" width="540" height="290"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>2. 자료구조 규모(N)별 실측 소요 시간 (ms)</span>
+        <span class="pill on">O(1) vs O(N)</span>
+      </h2>
+      <div class="legend">
+        <span><i class="dot" style="background:#34d399"></i>CircularQueue.Dequeue O(1)</span>
+        <span><i class="dot" style="background:#38bdf8"></i>List Swap-Remove O(1)</span>
+        <span><i class="dot" style="background:#f87171"></i>Array.shift() O(N)</span>
+      </div>
+      <canvas id="dsChart" width="540" height="290"></canvas>
+    </div>
+  </div>
+
+  <!-- 상세 벤치마크 테이블 -->
+  <div class="card">
+    <h2><span>📊 전체 벤치마크 실측 상세 데이터 (현재 설정 기준)</span></h2>
+    <table>
+      <thead>
+        <tr>
+          <th>테스트 항목</th>
+          <th>적용 클래스 / 알고리즘</th>
+          <th>시간 복잡도</th>
+          <th>실측 소요 시간 / 결과</th>
+          <th style="width:26%">상대 부하 / 효율 시각화</th>
+        </tr>
+      </thead>
+      <tbody id="benchTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+class CircularQueue {
+  constructor(capacity) {
+    this.buf = new Array(capacity);
+    this.cap = capacity;
+    this.head = 0;
+    this.tail = 0;
+    this.count = 0;
+  }
+  enqueue(item) {
+    if (this.count === this.cap) return false;
+    this.buf[this.tail] = item;
+    this.tail = (this.tail + 1) % this.cap;
+    this.count++;
+    return true;
+  }
+  dequeue() {
+    if (this.count === 0) return null;
+    const item = this.buf[this.head];
+    this.buf[this.head] = null;
+    this.head = (this.head + 1) % this.cap;
+    this.count--;
+    return item;
+  }
+}
+
+// 발판 끝자락(-20ms ~ +110ms) 입력 시 1단 점프 성공률 시뮬레이션
+function simulateCoyoteSurvival(coyoteMs, fps, trials = 10000) {
+  const dt = 1000 / fps;
+  let success = 0;
+  for (let i = 0; i < trials; i++) {
+    // 발판 이탈 전 20ms ~ 이탈 후 110ms 사이 랜덤 시점에 점프 입력
+    const pressOffsetMs = -20 + (i / trials) * 130;
+    // 프레임 경계 양자화 반영
+    const frameTime = Math.ceil(Math.max(0, pressOffsetMs) / dt) * dt;
+    if (pressOffsetMs <= 0) {
+      success++;
+    } else if (coyoteMs > 0 && frameTime <= coyoteMs) {
+      success++;
+    }
+  }
+  return (success / trials) * 100;
+}
+
+function measureQueueVsShift(n) {
+  const q = new CircularQueue(n + 2);
+  for (let i = 0; i < n; i++) q.enqueue(i);
+  const t0 = performance.now();
+  for (let i = 0; i < n; i++) q.dequeue();
+  const qTime = Math.max(0.005, performance.now() - t0);
+
+  const arr = new Array(n);
+  for (let i = 0; i < n; i++) arr[i] = i;
+  const t1 = performance.now();
+  for (let i = 0; i < n; i++) arr.shift();
+  const shiftTime = Math.max(0.01, performance.now() - t1);
+
+  return { qTime, shiftTime };
+}
+
+function measureSwapVsSplice(n) {
+  const listA = new Array(n);
+  for (let i = 0; i < n; i++) listA[i] = i;
+  const removeCount = Math.floor(n * 0.4);
+  const t0 = performance.now();
+  for (let i = 0; i < removeCount; i++) {
+    const idx = 0;
+    listA[idx] = listA[listA.length - 1];
+    listA.pop();
+  }
+  const swapTime = Math.max(0.005, performance.now() - t0);
+
+  const listB = new Array(n);
+  for (let i = 0; i < n; i++) listB[i] = i;
+  const t1 = performance.now();
+  for (let i = 0; i < removeCount; i++) {
+    listB.splice(0, 1);
+  }
+  const spliceTime = Math.max(0.01, performance.now() - t1);
+
+  return { swapTime, spliceTime };
+}
+
+function drawCoyoteChart(selectedFps) {
+  const canvas = document.getElementById("coyoteChart");
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const fpsList = [15, 30, 60, 144];
+  const padL = 48, padR = 24, padT = 24, padB = 38;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 1;
+  ctx.font = "11px sans-serif";
+  ctx.fillStyle = "#94a3b8";
+  for (let p = 0; p <= 100; p += 25) {
+    const y = padT + plotH - (p / 100) * plotH;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillText(p + "%", 10, y + 4);
+  }
+
+  const groupW = plotW / fpsList.length;
+  const barW = 22;
+  const configs = [
+    { ms: 0, color: "#f87171" },
+    { ms: 50, color: "#fbbf24" },
+    { ms: 100, color: "#f472b6" }
+  ];
+
+  fpsList.forEach((fps, gi) => {
+    const gx = padL + gi * groupW + groupW / 2;
+    if (fps === selectedFps) {
+      ctx.fillStyle = "rgba(56, 189, 248, 0.08)";
+      ctx.fillRect(padL + gi * groupW + 6, padT, groupW - 12, plotH);
+    }
+    configs.forEach((cfg, bi) => {
+      const rate = simulateCoyoteSurvival(cfg.ms, fps, 4000);
+      const bh = (rate / 100) * plotH;
+      const bx = gx - (barW * 1.5 + 4) + bi * (barW + 4);
+      const by = padT + plotH - bh;
+      ctx.fillStyle = cfg.color;
+      ctx.fillRect(bx, by, barW, bh);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "10px sans-serif";
+      ctx.fillText(Math.round(rate) + "%", bx, by - 4);
+    });
+    ctx.fillStyle = fps === selectedFps ? "#38bdf8" : "#94a3b8";
+    ctx.font = fps === selectedFps ? "bold 12px sans-serif" : "12px sans-serif";
+    ctx.fillText(fps + " FPS", gx - 22, h - 12);
+  });
+}
+
+function drawDsChart(maxN) {
+  const canvas = document.getElementById("dsChart");
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const steps = 6;
+  const ns = [];
+  const qSeries = [], swapSeries = [], shiftSeries = [];
+  for (let s = 1; s <= steps; s++) {
+    const curN = Math.round((maxN / steps) * s);
+    ns.push(curN);
+    const { qTime, shiftTime } = measureQueueVsShift(curN);
+    const { swapTime } = measureSwapVsSplice(curN);
+    qSeries.push(qTime);
+    swapSeries.push(swapTime);
+    shiftSeries.push(shiftTime);
+  }
+
+  const maxVal = Math.max(...shiftSeries, 0.5);
+  const padL = 52, padR = 24, padT = 24, padB = 38;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+
+  ctx.strokeStyle = "#1e293b";
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "11px sans-serif";
+  for (let i = 0; i <= 4; i++) {
+    const val = (maxVal / 4) * i;
+    const y = padT + plotH - (i / 4) * plotH;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillText(val.toFixed(1) + "ms", 6, y + 4);
+  }
+
+  function plotLine(series, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    series.forEach((v, idx) => {
+      const x = padL + (idx / (steps - 1)) * plotW;
+      const y = padT + plotH - (v / maxVal) * plotH;
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    series.forEach((v, idx) => {
+      const x = padL + (idx / (steps - 1)) * plotW;
+      const y = padT + plotH - (v / maxVal) * plotH;
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  plotLine(shiftSeries, "#f87171");
+  plotLine(swapSeries, "#38bdf8");
+  plotLine(qSeries, "#34d399");
+
+  ns.forEach((nVal, idx) => {
+    const x = padL + (idx / (steps - 1)) * plotW;
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText((nVal / 1000).toFixed(1) + "k", x - 12, h - 12);
+  });
+}
+
+function runAllBenchmarks() {
+  const speed = Number(document.getElementById("charSelect").value);
+  const fps = Number(document.getElementById("fpsSelect").value);
+  const maxN = Number(document.getElementById("nSelect").value);
+
+  const dist50 = (speed * 0.05).toFixed(1);
+  const dist100 = (speed * 0.10).toFixed(1);
+  document.getElementById("cardCoyoteDist").textContent = `${dist50}px / ${dist100}px`;
+  document.getElementById("cardCoyoteSub").textContent = `속도 ${speed} px/s 기준 유예 허용 거리`;
+
+  const rate0 = simulateCoyoteSurvival(0, fps, 10000);
+  const rate50 = simulateCoyoteSurvival(50, fps, 10000);
+  const rate100 = simulateCoyoteSurvival(100, fps, 10000);
+  document.getElementById("cardRescueRate").textContent = `${rate100.toFixed(1)}%`;
+  document.getElementById("cardRescueSub").textContent = `0ms(${rate0.toFixed(1)}%) → 50ms(${rate50.toFixed(1)}%) → 100ms(${rate100.toFixed(1)}%)`;
+
+  const { qTime, shiftTime } = measureQueueVsShift(maxN);
+  const qRatio = (shiftTime / qTime).toFixed(1);
+  document.getElementById("cardQueueSpeedup").textContent = `${qRatio}배 빠름`;
+  document.getElementById("cardQueueSub").textContent = `Queue ${qTime.toFixed(3)}ms vs shift() ${shiftTime.toFixed(3)}ms`;
+
+  const { swapTime, spliceTime } = measureSwapVsSplice(maxN);
+  const sRatio = (spliceTime / swapTime).toFixed(1);
+  document.getElementById("cardSwapSpeedup").textContent = `${sRatio}배 빠름`;
+  document.getElementById("cardSwapSub").textContent = `Swap ${swapTime.toFixed(3)}ms vs splice() ${spliceTime.toFixed(3)}ms`;
+
+  drawCoyoteChart(fps);
+  drawDsChart(maxN);
+
+  const maxLoad = Math.max(qTime, shiftTime, swapTime, spliceTime);
+  const rows = [
+    {
+      name: `코요테 타임 판정 (100ms · ${fps} FPS)`,
+      cls: "Cookie.Update / Jump",
+      bigO: "O(1)",
+      isO1: true,
+      valText: `성공률 ${rate100.toFixed(1)}% (유예 거리 ${dist100}px)`,
+      pct: rate100,
+      color: "#f472b6"
+    },
+    {
+      name: `코요테 타임 판정 (50ms · ${fps} FPS)`,
+      cls: "Cookie.Update / Jump",
+      bigO: "O(1)",
+      isO1: true,
+      valText: `성공률 ${rate50.toFixed(1)}% (유예 거리 ${dist50}px)`,
+      pct: rate50,
+      color: "#fbbf24"
+    },
+    {
+      name: `원형 큐 청크 꺼내기 (${maxN.toLocaleString()}회)`,
+      cls: "CircularQueue.Dequeue()",
+      bigO: "O(1)",
+      isO1: true,
+      valText: `${qTime.toFixed(3)} ms`,
+      pct: Math.min(100, (qTime / maxLoad) * 100),
+      color: "#34d399"
+    },
+    {
+      name: `일반 배열 앞단 꺼내기 (${maxN.toLocaleString()}회)`,
+      cls: "Array.shift() / RemoveAt(0)",
+      bigO: "O(N)",
+      isO1: false,
+      valText: `${shiftTime.toFixed(3)} ms`,
+      pct: Math.min(100, (shiftTime / maxLoad) * 100),
+      color: "#f87171"
+    },
+    {
+      name: `동적 배열 끝단 스왑 제거 (${Math.floor(maxN*0.4).toLocaleString()}회)`,
+      cls: "List Swap-Remove",
+      bigO: "O(1)",
+      isO1: true,
+      valText: `${swapTime.toFixed(3)} ms`,
+      pct: Math.min(100, (swapTime / maxLoad) * 100),
+      color: "#38bdf8"
+    },
+    {
+      name: `일반 배열 중간/앞단 삭제 (${Math.floor(maxN*0.4).toLocaleString()}회)`,
+      cls: "Array.splice() / RemoveAt",
+      bigO: "O(N)",
+      isO1: false,
+      valText: `${spliceTime.toFixed(3)} ms`,
+      pct: Math.min(100, (spliceTime / maxLoad) * 100),
+      color: "#f87171"
+    }
+  ];
+
+  const tbody = document.getElementById("benchTableBody");
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td><strong>${r.name}</strong></td>
+      <td style="color:var(--muted)"><code>${r.cls}</code></td>
+      <td><span class="pill ${r.isO1 ? 'o1' : 'on'}">${r.bigO}</span></td>
+      <td><strong>${r.valText}</strong></td>
+      <td>
+        <div class="bar-wrap"><div class="bar-fill" style="width:${r.pct}%; background:${r.color}"></div></div>
+      </td>
+    </tr>
+  `).join("");
+}
+
+window.addEventListener("load", runAllBenchmarks);
+</script>
+</body>
+</html>

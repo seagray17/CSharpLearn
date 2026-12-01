@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>쿠키런 DeltaTime 러닝 게임</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+  body {
+    background-color: #1e1e2e;
+    color: #cdd6f4;
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  h1 {
+    color: #f9e2af;
+    margin-bottom: 10px;
+    font-size: 28px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  }
+  .subtitle {
+    font-size: 14px;
+    color: #a6adc8;
+    margin-bottom: 15px;
+  }
+  #game-container {
+    position: relative;
+    width: 900px;
+    height: 450px;
+    border: 4px solid #45475a;
+    border-radius: 12px;
+    overflow: hidden;
+    background: linear-gradient(to bottom, #74c7ec 0%, #89dceb 65%, #a6e3a1 100%);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #ui-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(17, 17, 27, 0.85);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    padding: 20px;
+    text-align: center;
+  }
+  .hidden {
+    display: none !important;
+  }
+  .char-select {
+    display: flex;
+    gap: 15px;
+    margin: 20px 0;
+  }
+  .char-card {
+    background: #313244;
+    border: 3px solid #45475a;
+    border-radius: 10px;
+    padding: 15px;
+    width: 210px;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .char-card:hover {
+    transform: translateY(-4px);
+    border-color: #f9e2af;
+  }
+  .char-card.selected {
+    border-color: #a6e3a1;
+    background: #3b3d54;
+  }
+  .char-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    margin: 0 auto 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    color: #11111b;
+    font-size: 20px;
+  }
+  .char-name {
+    font-size: 18px;
+    font-weight: bold;
+    color: #f9e2af;
+    margin-bottom: 6px;
+  }
+  .char-stat {
+    font-size: 13px;
+    color: #bac2de;
+    line-height: 1.5;
+  }
+  button.primary-btn {
+    background-color: #a6e3a1;
+    color: #11111b;
+    border: none;
+    padding: 12px 32px;
+    font-size: 18px;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.15s, transform 0.1s;
+    margin-top: 10px;
+  }
+  button.primary-btn:hover {
+    background-color: #94e2d5;
+  }
+  button.primary-btn:active {
+    transform: scale(0.97);
+  }
+  .controls-bar {
+    margin-top: 15px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    background: #313244;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .key-badge {
+    background: #45475a;
+    color: #f9e2af;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: bold;
+    font-family: monospace;
+  }
+  .fps-sim {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 15px;
+    padding-left: 15px;
+    border-left: 1px solid #585b70;
+  }
+  select {
+    background: #45475a;
+    color: #cdd6f4;
+    border: 1px solid #6c7086;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+  <h1>🍪 쿠키런 DeltaTime 러닝 게임</h1>
+  <div class="subtitle">어떤 주사율(FPS)에서도 캐릭터 고유 속도가 동일하게 유지되는 DeltaTime 기반 클래스 구현 예제</div>
+
+  <div id="game-container">
+    <canvas id="gameCanvas" width="900" height="450"></canvas>
+
+    <div id="ui-overlay">
+      <h2 id="overlay-title" style="font-size: 28px; color: #f9e2af; margin-bottom: 8px;">달릴 쿠키를 선택하세요</h2>
+      <p id="overlay-desc" style="color: #bac2de; font-size: 15px;">젤리를 먹어 체력을 회복하고 함정과 낙사 구역을 피해 최대한 멀리 달리세요!</p>
+
+      <div class="char-select" id="char-select-box">
+        <div class="char-card selected" data-idx="0">
+          <div class="char-icon" style="background: #d28e4b;">용</div>
+          <div class="char-name">용감한 쿠키</div>
+          <div class="char-stat">
+            이동 속도: <b>340 px/s</b><br>
+            최대 체력: <b>100</b><br>
+            균형 잡힌 기본 능력치
+          </div>
+        </div>
+        <div class="char-card" data-idx="1">
+          <div class="char-icon" style="background: #585b70; color: #fff;">닌</div>
+          <div class="char-name">닌자 맛 쿠키</div>
+          <div class="char-stat">
+            이동 속도: <b>440 px/s</b><br>
+            최대 체력: <b>85</b><br>
+            빠른 속도 & 2단 점프 특화
+          </div>
+        </div>
+        <div class="char-card" data-idx="2">
+          <div class="char-icon" style="background: #f38ba8;">체</div>
+          <div class="char-name">근육 맛 쿠키</div>
+          <div class="char-stat">
+            이동 속도: <b>290 px/s</b><br>
+            최대 체력: <b>140</b><br>
+            높은 체력으로 오래 생존
+          </div>
+        </div>
+      </div>
+
+      <button class="primary-btn" id="start-btn">게임 시작</button>
+    </div>
+  </div>
+
+  <div class="controls-bar">
+    <div><span class="key-badge">Space</span> 또는 <span class="key-badge">↑</span> : 점프 (2단 점프 가능)</div>
+    <div><span class="key-badge">↓</span> (누르기) : 슬라이딩 (공중 함정 회피)</div>
+    <div class="fps-sim">
+      <label for="fps-limit">기기 성능(FPS) 테스트:</label>
+      <select id="fps-limit">
+        <option value="0">제한 없음 (모니터 최대 주사율)</option>
+        <option value="60">60 FPS (일반 PC)</option>
+        <option value="30">30 FPS (저사양 기기)</option>
+        <option value="15">15 FPS (극저사양 기기)</option>
+      </select>
+    </div>
+  </div>
+
+<script>
+/**
+ * 1. 공통 부모 클래스 (GameObject)
+ * 위치, 크기 및 AABB 충돌 판정을 담당합니다.
+ */
+class GameObject {
+  constructor(x, y, width, height) {
+    this.x = x;
+    this.y = y;
+    this.width = width;
+    this.height = height;
+  }
+
+  update(deltaTime) {}
+  draw(ctx, cameraX) {}
+
+  checkCollision(other) {
+    return (
+      this.x < other.x + other.width &&
+      this.x + this.width > other.x &&
+      this.y < other.y + other.height &&
+      this.y + this.height > other.y
+    );
+  }
+}
+
+/**
+ * 2. 플레이어 캐릭터 클래스 (Cookie)
+ * deltaTime을 곱해 기기 성능과 무관한 고유 속도로 오른쪽으로 이동합니다.
+ */
+class Cookie extends GameObject {
+  constructor(config) {
+    super(120, 290, 44, 70);
+    this.name = config.name;
+    this.color = config.color;
+    this.moveSpeed = config.moveSpeed; // 초당 이동 픽셀 (px/sec)
+    this.maxHp = config.maxHp;
+    this.currentHp = config.maxHp;
+    this.hpDrainRate = 4.5; // 초당 기본 체력 소모량
+
+    // 물리 및 상태 변수
+    this.normalHeight = 70;
+    this.slideHeight = 35;
+    this.velocityY = 0;
+    this.gravity = 1650;
+    this.jumpForce = 620;
+    this.jumpCount = 0;
+    this.maxJumps = 2;
+    this.isGrounded = true;
+    this.isSliding = false;
+    this.invincibleTimer = 0; // 피격 후 무적 시간
+  }
+
+  update(deltaTime, groundSegments) {
+    // 1. 기기 성능에 무관한 일정 속도로 오른쪽 이동
+    this.x += this.moveSpeed * deltaTime;
+
+    // 2. 시간 경과에 따른 기본 체력 감소
+    this.currentHp -= this.hpDrainRate * deltaTime;
+
+    // 3. 피격 무적 시간 감소
+    if (this.invincibleTimer > 0) {
+      this.invincibleTimer -= deltaTime;
+    }
+
+    // 4. 중력 및 수직 이동 연산
+    this.velocityY += this.gravity * deltaTime;
+    this.y += this.velocityY * deltaTime;
+
+    // 5. 발판(지면) 및 낙사 구역 판정
+    const groundY = 360;
+    const footX = this.x + this.width * 0.5;
+    let overGround = false;
+
+    for (const seg of groundSegments) {
+      if (footX >= seg.x && footX <= seg.x + seg.width) {
+        overGround = true;
+        break;
+      }
+    }
+
+    if (overGround && this.y + this.height >= groundY && this.velocityY >= 0 && this.y + this.height <= groundY + 45) {
+      this.y = groundY - this.height;
+      this.velocityY = 0;
+      this.isGrounded = true;
+      this.jumpCount = 0;
+    } else {
+      this.isGrounded = false;
+    }
+  }
+
+  jump() {
+    if (this.isSliding) return;
+    if (this.jumpCount < this.maxJumps) {
+      this.velocityY = -this.jumpForce;
+      this.isGrounded = false;
+      this.jumpCount++;
+    }
+  }
+
+  setSlide(sliding) {
+    if (!this.isGrounded && sliding) return;
+    if (sliding && !this.isSliding) {
+      this.isSliding = true;
+      this.y += (this.normalHeight - this.slideHeight);
+      this.height = this.slideHeight;
+    } else if (!sliding && this.isSliding) {
+      this.isSliding = false;
+      this.y -= (this.normalHeight - this.slideHeight);
+      this.height = this.normalHeight;
+    }
+  }
+
+  heal(amount) {
+    this.currentHp = Math.min(this.maxHp, this.currentHp + amount);
+  }
+
+  takeDamage(amount) {
+    if (this.invincibleTimer > 0) return false;
+    this.currentHp -= amount;
+    this.invincibleTimer = 1.2; // 1.2초 무적
+    return true;
+  }
+
+  draw(ctx, cameraX) {
+    const screenX = this.x - cameraX;
+
+    // 무적 상태일 때 깜빡임 효과
+    if (this.invincibleTimer > 0 && Math.floor(this.invincibleTimer * 15) % 2 === 0) {
+      ctx.globalAlpha = 0.4;
+    }
+
+    // 쿠키 몸통
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.roundRect(screenX, this.y, this.width, this.height, 14);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#11111b";
+    ctx.stroke();
+
+    // 쿠키 눈 (오른쪽을 바라봄)
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(screenX + this.width - 12, this.y + 16, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#11111b";
+    ctx.beginPath();
+    ctx.arc(screenX + this.width - 10, this.y + 16, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.globalAlpha = 1.0;
+  }
+}
+
+/**
+ * 3. 방해물 클래스 (Obstacle)
+ * 종류: 'flying' (공중 함정), 'spike' (바닥 가시 함정)
+ * (낙사 구역은 GroundSegment 사이의 빈 공간으로 구현)
+ */
+class Obstacle extends GameObject {
+  constructor(type, x, y, width, height) {
+    super(x, y, width, height);
+    this.type = type;
+    this.damage = 22;
+    // 공중 함정은 왼쪽으로 자체 비행 속도를 가짐
+    this.flySpeed = type === 'flying' ? 160 : 0;
+  }
+
+  update(deltaTime) {
+    if (this.type === 'flying') {
+      this.x -= this.flySpeed * deltaTime;
+    }
+  }
+
+  draw(ctx, cameraX) {
+    const screenX = this.x - cameraX;
+    if (this.type === 'spike') {
+      // 바닥 가시 함정 그리기
+      ctx.fillStyle = "#f38ba8";
+      ctx.strokeStyle = "#11111b";
+      ctx.lineWidth = 2;
+      const spikes = 3;
+      const spikeW = this.width / spikes;
+      for (let i = 0; i < spikes; i++) {
+        ctx.beginPath();
+        ctx.moveTo(screenX + i * spikeW, this.y + this.height);
+        ctx.lineTo(screenX + i * spikeW + spikeW / 2, this.y);
+        ctx.lineTo(screenX + (i + 1) * spikeW, this.y + this.height);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (this.type === 'flying') {
+      // 공중 비행 함정 그리기 (슬라이딩으로 회피)
+      ctx.fillStyle = "#cba6f7";
+      ctx.beginPath();
+      ctx.roundRect(screenX, this.y, this.width, this.height, 8);
+      ctx.fill();
+      ctx.strokeStyle = "#11111b";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 프로펠러/날개 표시
+      ctx.fillStyle = "#f9e2af";
+      ctx.fillRect(screenX + 10, this.y - 6, this.width - 20, 6);
+    }
+  }
+}
+
+/**
+ * 4. 회복 수단 (HealingJelly)
+ * 획득 시 캐릭터의 체력을 회복시킵니다.
+ */
+class HealingJelly extends GameObject {
+  constructor(x, y, healAmount = 12) {
+    super(x, y, 26, 26);
+    this.healAmount = healAmount;
+    this.isCollected = false;
+    this.baseY = y;
+    this.bobTimer = Math.random() * Math.PI * 2;
+  }
+
+  update(deltaTime) {
+    // 둥둥 떠다니는 애니메이션 (DeltaTime 적용)
+    this.bobTimer += deltaTime * 4;
+    this.y = this.baseY + Math.sin(this.bobTimer) * 5;
+  }
+
+  draw(ctx, cameraX) {
+    if (this.isCollected) return;
+    const screenX = this.x - cameraX;
+
+    ctx.fillStyle = "#a6e3a1";
+    ctx.beginPath();
+    ctx.arc(screenX + this.width / 2, this.y + this.height / 2, this.width / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#11111b";
+    ctx.stroke();
+
+    // 십자가(+) 회복 아이콘
+    ctx.fillStyle = "#11111b";
+    ctx.fillRect(screenX + 11, this.y + 6, 4, 14);
+    ctx.fillRect(screenX + 6, this.y + 11, 14, 4);
+  }
+}
+
+/**
+ * 5. 게임 매니저 (GameManager)
+ * DeltaTime 계산, 월드 자동 생성, 충돌 처리 및 렌더링을 총괄합니다.
+ */
+class GameManager {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.characters = [
+      { name: "용감한 쿠키", color: "#d28e4b", moveSpeed: 340, maxHp: 100 },
+      { name: "닌자 맛 쿠키", color: "#585b70", moveSpeed: 440, maxHp: 85 },
+      { name: "근육 맛 쿠키", color: "#f38ba8", moveSpeed: 290, maxHp: 140 }
+    ];
+    this.selectedCharIdx = 0;
+    this.isRunning = false;
+    this.lastTimestamp = 0;
+    this.fpsLimit = 0;
+    this.currentFps = 0;
+    this.frameCounter = 0;
+    this.fpsTimer = 0;
+
+    this.bindEvents();
+  }
+
+  bindEvents() {
+    window.addEventListener("keydown", (e) => {
+      if (!this.isRunning) return;
+      if (e.code === "Space" || e.code === "ArrowUp") {
+        e.preventDefault();
+        this.player.jump();
+      } else if (e.code === "ArrowDown") {
+        e.preventDefault();
+        this.player.setSlide(true);
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (!this.isRunning) return;
+      if (e.code === "ArrowDown") {
+        this.player.setSlide(false);
+      }
+    });
+
+    document.getElementById("fps-limit").addEventListener("change", (e) => {
+      this.fpsLimit = parseInt(e.target.value, 10);
+    });
+  }
+
+  start() {
+    const charConfig = this.characters[this.selectedCharIdx];
+    this.player = new Cookie(charConfig);
+    this.cameraX = 0;
+    this.distance = 0;
+    this.jelliesEaten = 0;
+    this.isRunning = true;
+
+    // 월드 오브젝트 초기화
+    this.groundSegments = [{ x: 0, width: 1400 }];
+    this.obstacles = [];
+    this.jellies = [];
+    this.nextSpawnX = 650;
+
+    // 초기 구간 젤리 배치
+    for (let x = 350; x < 600; x += 60) {
+      this.jellies.push(new HealingJelly(x, 315, 10));
+    }
+
+    this.lastTimestamp = performance.now();
+    requestAnimationFrame((ts) => this.loop(ts));
+  }
+
+  spawnWorldContent() {
+    // 카메라 앞쪽 1600px까지 지형 및 오브젝트 미리 생성
+    while (this.nextSpawnX < this.player.x + 1400) {
+      const pattern = Math.random();
+
+      if (pattern < 0.28) {
+        // 패턴 1: 발판이 없는 낙사 구역 + 구역 위 포물선 회복 젤리
+        const gapWidth = 140 + Math.random() * 50;
+        const safeWidth = 380 + Math.random() * 150;
+
+        // 낙사 구역 위에 점프 유도용 젤리 배치
+        this.jellies.push(new HealingJelly(this.nextSpawnX + gapWidth * 0.25, 240, 12));
+        this.jellies.push(new HealingJelly(this.nextSpawnX + gapWidth * 0.5, 215, 12));
+        this.jellies.push(new HealingJelly(this.nextSpawnX + gapWidth * 0.75, 240, 12));
+
+        this.nextSpawnX += gapWidth;
+        this.groundSegments.push({ x: this.nextSpawnX, width: safeWidth });
+        this.nextSpawnX += safeWidth;
+
+      } else if (pattern < 0.64) {
+        // 패턴 2: 바닥 가시 함정 + 위쪽 젤리
+        const segWidth = 420;
+        this.groundSegments.push({ x: this.nextSpawnX, width: segWidth });
+
+        const spikeX = this.nextSpawnX + 160;
+        this.obstacles.push(new Obstacle('spike', spikeX, 318, 48, 42));
+        this.jellies.push(new HealingJelly(spikeX + 11, 230, 12));
+
+        this.nextSpawnX += segWidth;
+
+      } else {
+        // 패턴 3: 공중 비행 함정 (슬라이딩으로 회피) + 바닥 젤리
+        const segWidth = 460;
+        this.groundSegments.push({ x: this.nextSpawnX, width: segWidth });
+
+        const flyX = this.nextSpawnX + 260;
+        // 서 있을 때(y:290~360)는 부딪히고, 슬라이딩 시(y:325~360)는 통과하는 높이(y:270, h:45 -> 315까지)
+        this.obstacles.push(new Obstacle('flying', flyX, 270, 55, 44));
+        this.jellies.push(new HealingJelly(this.nextSpawnX + 150, 325, 12));
+        this.jellies.push(new HealingJelly(this.nextSpawnX + 210, 325, 12));
+
+        this.nextSpawnX += segWidth;
+      }
+    }
+
+    // 지나간 오브젝트 정리 (메모리 관리)
+    const cleanupX = this.cameraX - 300;
+    this.groundSegments = this.groundSegments.filter(s => s.x + s.width > cleanupX);
+    this.obstacles = this.obstacles.filter(o => o.x + o.width > cleanupX);
+    this.jellies = this.jellies.filter(j => !j.isCollected && j.x + j.width > cleanupX);
+  }
+
+  loop(timestamp) {
+    if (!this.isRunning) return;
+
+    // 프레임 제한 시뮬레이션 처리
+    if (this.fpsLimit > 0) {
+      const minInterval = 1000 / this.fpsLimit;
+      if (timestamp - this.lastTimestamp < minInterval) {
+        requestAnimationFrame((ts) => this.loop(ts));
+        return;
+      }
+    }
+
+    // 핵심: DeltaTime 계산 (밀리초 -> 초 단위 변환, 탭 전환 시 튐 방지를 위해 최대 0.1초 제한)
+    const rawDeltaTime = (timestamp - this.lastTimestamp) / 1000;
+    const deltaTime = Math.min(rawDeltaTime, 0.1);
+    this.lastTimestamp = timestamp;
+
+    // FPS 측정
+    this.frameCounter++;
+    this.fpsTimer += rawDeltaTime;
+    if (this.fpsTimer >= 0.5) {
+      this.currentFps = Math.round(this.frameCounter / this.fpsTimer);
+      this.frameCounter = 0;
+      this.fpsTimer = 0;
+    }
+
+    this.update(deltaTime);
+    this.draw();
+
+    requestAnimationFrame((ts) => this.loop(ts));
+  }
+
+  update(deltaTime) {
+    this.spawnWorldContent();
+
+    // 플레이어 업데이트
+    this.player.update(deltaTime, this.groundSegments);
+    this.cameraX = this.player.x - 120;
+    this.distance = Math.floor((this.player.x - 120) / 10);
+
+    // 장애물 업데이트 및 충돌 검사
+    for (const obs of this.obstacles) {
+      obs.update(deltaTime);
+      if (this.player.checkCollision(obs)) {
+        this.player.takeDamage(obs.damage);
+      }
+    }
+
+    // 회복 젤리 업데이트 및 획득 검사
+    for (const jelly of this.jellies) {
+      jelly.update(deltaTime);
+      if (!jelly.isCollected && this.player.checkCollision(jelly)) {
+        this.player.heal(jelly.healAmount);
+        jelly.isCollected = true;
+        this.jelliesEaten++;
+      }
+    }
+
+    // 게임 오버 검사 (체력 고갈 또는 낙사)
+    if (this.player.currentHp <= 0) {
+      this.gameOver("체력이 모두 소진되었습니다!");
+    } else if (this.player.y > this.canvas.height + 50) {
+      this.gameOver("발판이 없는 구역으로 추락했습니다!");
+    }
+  }
+
+  draw() {
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+    // 1. 배경 구름 (시차 스크롤)
+    ctx.fillStyle = "rgba(255, 255, 255, 0.6)";
+    for (let i = 0; i < 6; i++) {
+      const cloudX = ((i * 260 - this.cameraX * 0.25) % 1300 + 1300) % 1300 - 150;
+      ctx.beginPath();
+      ctx.arc(cloudX, 80 + (i % 2) * 35, 28, 0, Math.PI * 2);
+      ctx.arc(cloudX + 25, 75 + (i % 2) * 35, 34, 0, Math.PI * 2);
+      ctx.arc(cloudX + 55, 82 + (i % 2) * 35, 26, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. 발판(지면) 그리기 (빈 공간이 낙사 구역)
+    for (const seg of this.groundSegments) {
+      const screenX = seg.x - this.cameraX;
+      // 흙 영역
+      ctx.fillStyle = "#8c5a32";
+      ctx.fillRect(screenX, 360, seg.width, 90);
+      // 잔디/쿠키 상단 엣지
+      ctx.fillStyle = "#a6e3a1";
+      ctx.fillRect(screenX, 360, seg.width, 14);
+      ctx.strokeStyle = "#11111b";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(screenX, 360, seg.width, 90);
+    }
+
+    // 3. 회복 젤리, 방해물, 플레이어 그리기
+    for (const jelly of this.jellies) jelly.draw(ctx, this.cameraX);
+    for (const obs of this.obstacles) obs.draw(ctx, this.cameraX);
+    this.player.draw(ctx, this.cameraX);
+
+    // 4. HUD (체력바, 거리, FPS 정보)
+    this.drawHUD(ctx);
+  }
+
+  drawHUD(ctx) {
+    // 체력바 배경
+    ctx.fillStyle = "rgba(17, 17, 27, 0.75)";
+    ctx.beginPath();
+    ctx.roundRect(20, 18, 320, 32, 8);
+    ctx.fill();
+
+    // 체력 게이지
+    const hpRatio = Math.max(0, this.player.currentHp / this.player.maxHp);
+    ctx.fillStyle = hpRatio > 0.3 ? "#a6e3a1" : "#f38ba8";
+    ctx.beginPath();
+    ctx.roundRect(24, 22, 312 * hpRatio, 24, 6);
+    ctx.fill();
+
+    // 체력 텍스트
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 14px sans-serif";
+    ctx.fillText(`HP: ${Math.ceil(this.player.currentHp)} / ${this.player.maxHp}`, 34, 39);
+
+    // 우측 상태창 (거리, 속도, 현재 FPS)
+    ctx.fillStyle = "rgba(17, 17, 27, 0.75)";
+    ctx.beginPath();
+    ctx.roundRect(560, 18, 320, 62, 8);
+    ctx.fill();
+
+    ctx.fillStyle = "#f9e2af";
+    ctx.font = "bold 15px sans-serif";
+    ctx.fillText(`달린 거리: ${this.distance} m  |  회복 젤리: ${this.jelliesEaten}개`, 575, 42);
+
+    ctx.fillStyle = "#89dceb";
+    ctx.font = "13px sans-serif";
+    ctx.fillText(`캐릭터 속도: ${this.player.moveSpeed} px/s  |  현재 FPS: ${this.currentFps}`, 575, 65);
+  }
+
+  gameOver(reason) {
+    this.isRunning = false;
+    const overlay = document.getElementById("ui-overlay");
+    document.getElementById("overlay-title").textContent = "게임 오버!";
+    document.getElementById("overlay-desc").innerHTML = 
+      `${reason}<br><br>최종 기록: <b style="color:#f9e2af;">${this.distance} m</b> (회복 젤리 ${this.jelliesEaten}개 획득)`;
+    document.getElementById("start-btn").textContent = "다시 달리기";
+    overlay.classList.remove("hidden");
+  }
+}
+
+// 초기화 및 UI 이벤트 연결
+const canvas = document.getElementById("gameCanvas");
+const game = new GameManager(canvas);
+
+document.querySelectorAll(".char-card").forEach(card => {
+  card.addEventListener("click", () => {
+    document.querySelectorAll(".char-card").forEach(c => c.classList.remove("selected"));
+    card.classList.add("selected");
+    game.selectedCharIdx = parseInt(card.dataset.idx, 10);
+  });
+});
+
+document.getElementById("start-btn").addEventListener("click", () => {
+  document.getElementById("ui-overlay").classList.add("hidden");
+  game.start();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>쿠키런 DeltaTime & 코요테 타임(50ms / 100ms) 테스트 - 1단 점프 전용</title>
+<style>
+  :root {
+    --bg: #12151e;
+    --panel: #1b202e;
+    --border: #2c344a;
+    --text: #eef2ff;
+    --muted: #9aa5c4;
+    --accent: #ff9f1c;
+    --coyote: #ff4d8d;
+    --heal: #2ec4b6;
+  }
+  * { box-sizing: border-box; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column; align-items: center; padding: 18px;
+  }
+  .container { width: 100%; max-width: 980px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 20px; margin-bottom: 14px;
+  }
+  header h1 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+  .tag {
+    font-size: 11px; padding: 3px 8px; border-radius: 999px;
+    background: rgba(255,77,141,0.18); color: #ff85b3; border: 1px solid rgba(255,77,141,0.4);
+  }
+  .controls {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 18px; margin-bottom: 14px;
+  }
+  .control-group { display: flex; flex-direction: column; gap: 5px; }
+  label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  select, button {
+    background: #252c3f; color: var(--text); border: 1px solid #38435e;
+    border-radius: 8px; padding: 8px 10px; font-size: 13px; cursor: pointer;
+  }
+  select:focus, button:focus { outline: 2px solid var(--accent); }
+  .btn-primary { background: var(--accent); color: #161108; font-weight: 700; border: none; }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-cs { background: #2b3550; border: 1px solid #4c5d8a; font-weight: 600; }
+  .btn-cs:hover { background: #364366; }
+  .canvas-wrap {
+    position: relative; border-radius: 14px; overflow: hidden;
+    border: 2px solid var(--border); background: #0d1017;
+  }
+  canvas { display: block; width: 100%; height: auto; }
+  .telemetry {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+    margin-top: 12px;
+  }
+  .stat-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; text-align: center;
+  }
+  .stat-card .k { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .stat-card .v { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px;
+    font-size: 12px; color: var(--muted); background: var(--panel);
+    padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border);
+  }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+  details {
+    margin-top: 14px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 16px;
+  }
+  summary { cursor: pointer; font-weight: 700; font-size: 14px; color: #ffd166; }
+  pre {
+    background: #0c0f16; padding: 14px; border-radius: 8px; overflow-x: auto;
+    font-size: 12px; line-height: 1.5; color: #d6e2ff; border: 1px solid #232a3d;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🍪 쿠키런 DeltaTime & 코요테 타임 테스트 <span class="tag">1단 점프 전용 (2단 점프 제한)</span></h1>
+    <div style="display:flex; gap:8px;">
+      <button class="btn-cs" id="downloadCsBtn">📥 C# 코드(.cs) 다운로드</button>
+      <button class="btn-primary" id="restartBtn">🔄 다시 시작 (R)</button>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="control-group">
+      <label for="coyoteSelect">⏱️ 코요테 타임 (Coyote Time)</label>
+      <select id="coyoteSelect">
+        <option value="0">0 ms (코요테 타임 없음)</option>
+        <option value="50">50 ms (0.05초 유예)</option>
+        <option value="100" selected>100 ms (0.10초 유예)</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="cookieSelect">🏃 캐릭터 선택 (고유 속도)</label>
+      <select id="cookieSelect">
+        <option value="brave">용감한 쿠키 (320 px/s · HP 100)</option>
+        <option value="ninja">닌자 맛 쿠키 (420 px/s · HP 85)</option>
+        <option value="muscle">근육 맛 쿠키 (270 px/s · HP 135)</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="fpsSelect">🖥️ 기기 성능 시뮬레이션 (FPS)</label>
+      <select id="fpsSelect">
+        <option value="0" selected>최대 주사율 (60~144+ FPS)</option>
+        <option value="30">저사양 기기 고정 (30 FPS)</option>
+        <option value="15">극저사양 기기 고정 (15 FPS)</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label>🎮 조작 안내</label>
+      <div style="font-size:12px; padding:7px 2px; color:#d8e1f8;">
+        <b>Space / ↑</b>: 1단 점프 (2단 점프 불가) &nbsp;|&nbsp; <b>↓</b>: 슬라이딩
+      </div>
+    </div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="gameCanvas" width="960" height="460"></canvas>
+  </div>
+
+  <div class="telemetry">
+    <div class="stat-card"><div class="k">실측 FPS / DeltaTime</div><div class="v" id="statDt">60 FPS / 16.7ms</div></div>
+    <div class="stat-card"><div class="k">이동 거리 (속도 일정)</div><div class="v" id="statDist">0 m</div></div>
+    <div class="stat-card"><div class="k">남은 코요테 유예시간</div><div class="v" id="statCoyote" style="color:#ff85b3;">100 ms</div></div>
+    <div class="stat-card"><div class="k">코요테 점프 성공</div><div class="v" id="statCoyoteCnt" style="color:#ffd166;">0 회</div></div>
+    <div class="stat-card"><div class="k">현재 체력 (HP)</div><div class="v" id="statHp" style="color:#2ec4b6;">100 / 100</div></div>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot" style="background:#ff4d8d;"></i><b>분홍색 영역</b>: 발판 끝자락의 코요테 타임 유효 구간 (속도 × 유예시간)</span>
+    <span><i class="dot" style="background:#ef476f;"></i><b>가시 / 공중 함정</b>: 1단 점프 또는 슬라이딩으로 회피</span>
+    <span><i class="dot" style="background:#2ec4b6;"></i><b>회복 젤리</b>: 체력 +14 회복</span>
+  </div>
+
+  <details>
+    <summary>💻 C# 전체 소스 코드 보기 (CookieRunCoyote-v2.cs - 1단 점프 및 코요테 타임 적용)</summary>
+    <pre id="csCodePreview"></pre>
+  </details>
+</div>
+
+<script>
+const CSHARP_SOURCE = 'using System;\nusing System.Collections.Generic;\n\nnamespace CookieRunCoyoteDemo\n{\n    public enum ObstacleType\n    {\n        FlyingTrap, // 공중 비행 함정 (슬라이딩 회피)\n        SpikeTrap,  // 바닥 가시 함정 (점프 회피)\n        Pitfall     // 발판이 없는 낙사 구역 (코요테 타임 + 점프 회피)\n    }\n\n    public abstract class GameObject\n    {\n        public float X { get; set; }\n        public float Y { get; set; }\n        public float Width { get; set; }\n        public float Height { get; set; }\n\n        protected GameObject(float x, float y, float width, float height)\n        {\n            X = x;\n            Y = y;\n            Width = width;\n            Height = height;\n        }\n\n        public abstract void Update(float deltaTime);\n\n        public bool CheckCollision(GameObject other)\n        {\n            return X < other.X + other.Width &&\n                   X + Width > other.X &&\n                   Y < other.Y + other.Height &&\n                   Y + Height > other.Y;\n        }\n    }\n\n    public class Cookie : GameObject\n    {\n        public string Name { get; }\n        public float MoveSpeed { get; }\n        public float MaxHp { get; }\n        public float CurrentHp { get; private set; }\n        public float HpDrainRate { get; } = 3.5f;\n\n        // 물리 및 단발 점프(1단 점프 전용) 설정\n        private float velocityY = 0f;\n        private readonly float gravity = 1550f;\n        private readonly float jumpForce = 640f;\n        public bool IsGrounded { get; private set; } = true;\n        private bool hasJumped = false; // 2단 점프 방지 플래그\n\n        // 코요테 타임 (Coyote Time) 관련 변수\n        public float CoyoteTimeMs { get; set; } = 100f; // 테스트용: 0ms, 50ms, 100ms\n        public float CoyoteTimeCounter { get; private set; } = 0f;\n        public int CoyoteJumpCount { get; private set; } = 0;\n\n        // 슬라이딩 및 무적 처리\n        public bool IsSliding { get; private set; } = false;\n        public float InvincibleTimer { get; private set; } = 0f;\n        private readonly float normalHeight = 76f;\n        private readonly float slideHeight = 38f;\n\n        public Cookie(string name, float moveSpeed, float maxHp)\n            : base(140f, 344f, 48f, 76f)\n        {\n            Name = name;\n            MoveSpeed = moveSpeed;\n            MaxHp = maxHp;\n            CurrentHp = maxHp;\n        }\n\n        public void SetGrounded(bool grounded, float groundY)\n        {\n            if (grounded)\n            {\n                if (!IsGrounded)\n                {\n                    Y = groundY - Height;\n                    velocityY = 0f;\n                }\n                IsGrounded = true;\n                hasJumped = false;\n                // 지면에 닿아 있는 동안 코요테 타임 타이머를 최대치로 충전\n                CoyoteTimeCounter = CoyoteTimeMs / 1000f;\n            }\n            else\n            {\n                IsGrounded = false;\n            }\n        }\n\n        public override void Update(float deltaTime)\n        {\n            // 1. 기기 성능(FPS)과 무관한 일정 속도로 오른쪽 이동\n            X += MoveSpeed * deltaTime;\n\n            // 2. 시간 경과에 따른 체력 감소\n            CurrentHp = Math.Max(0f, CurrentHp - HpDrainRate * deltaTime);\n\n            // 3. 피격 무적 시간 감소\n            if (InvincibleTimer > 0f)\n                InvincibleTimer = Math.Max(0f, InvincibleTimer - deltaTime);\n\n            // 4. 공중 상태일 때 코요테 타임 카운터 감소 및 중력 적용\n            if (!IsGrounded)\n            {\n                if (CoyoteTimeCounter > 0f)\n                    CoyoteTimeCounter = Math.Max(0f, CoyoteTimeCounter - deltaTime);\n\n                velocityY += gravity * deltaTime;\n                Y += velocityY * deltaTime;\n            }\n        }\n\n        public bool TryJump()\n        {\n            // 2단 점프 불가: 지면에 있거나 코요테 타임 유예 시간 내의 1단 점프만 허용\n            if (IsGrounded || (!hasJumped && CoyoteTimeCounter > 0f))\n            {\n                bool triggeredByCoyote = !IsGrounded && CoyoteTimeCounter > 0f;\n                if (triggeredByCoyote)\n                {\n                    CoyoteJumpCount++;\n                }\n\n                SetSlide(false);\n                velocityY = -jumpForce;\n                IsGrounded = false;\n                hasJumped = true;\n                CoyoteTimeCounter = 0f; // 점프 실행 후 코요테 타임 즉시 소모\n                return triggeredByCoyote;\n            }\n\n            return false;\n        }\n\n        public void SetSlide(bool sliding)\n        {\n            if (sliding && IsGrounded && !IsSliding)\n            {\n                IsSliding = true;\n                float bottom = Y + Height;\n                Height = slideHeight;\n                Y = bottom - Height;\n            }\n            else if (!sliding && IsSliding)\n            {\n                IsSliding = false;\n                float bottom = Y + Height;\n                Height = normalHeight;\n                Y = bottom - Height;\n            }\n        }\n\n        public void Heal(float amount)\n        {\n            CurrentHp = Math.Min(MaxHp, CurrentHp + amount);\n        }\n\n        public void TakeDamage(float damage)\n        {\n            if (InvincibleTimer > 0f) return;\n            CurrentHp = Math.Max(0f, CurrentHp - damage);\n            InvincibleTimer = 0.9f;\n        }\n    }\n\n    public class Obstacle : GameObject\n    {\n        public ObstacleType Type { get; }\n        public float Damage { get; }\n        private readonly float flySpeed;\n\n        public Obstacle(ObstacleType type, float x, float y, float width, float height)\n            : base(x, y, width, height)\n        {\n            Type = type;\n            Damage = (type == ObstacleType.Pitfall) ? 99999f : 22f;\n            flySpeed = (type == ObstacleType.FlyingTrap) ? 140f : 0f;\n        }\n\n        public override void Update(float deltaTime)\n        {\n            if (Type == ObstacleType.FlyingTrap)\n            {\n                X -= flySpeed * deltaTime;\n            }\n        }\n    }\n\n    public class HealingJelly : GameObject\n    {\n        public float HealAmount { get; }\n        public bool IsCollected { get; set; } = false;\n\n        public HealingJelly(float x, float y, float healAmount = 14f)\n            : base(x, y, 28f, 28f)\n        {\n            HealAmount = healAmount;\n        }\n\n        public override void Update(float deltaTime) { }\n    }\n\n    public class GroundSegment\n    {\n        public float StartX { get; }\n        public float EndX { get; }\n        public float TopY { get; }\n\n        public GroundSegment(float startX, float endX, float topY = 420f)\n        {\n            StartX = startX;\n            EndX = endX;\n            TopY = topY;\n        }\n    }\n\n    public class GameManager\n    {\n        public Cookie Player { get; private set; }\n        public List<Obstacle> Obstacles { get; } = new List<Obstacle>();\n        public List<HealingJelly> Jellies { get; } = new List<HealingJelly>();\n        public List<GroundSegment> Grounds { get; } = new List<GroundSegment>();\n        public bool IsGameOver { get; private set; }\n\n        public void InitGame(string cookieName, float speed, float maxHp, float coyoteTimeMs)\n        {\n            Player = new Cookie(cookieName, speed, maxHp)\n            {\n                CoyoteTimeMs = coyoteTimeMs\n            };\n            IsGameOver = false;\n        }\n\n        public void UpdateFrame(float deltaTime)\n        {\n            if (IsGameOver) return;\n\n            float prevBottom = Player.Y + Player.Height;\n            Player.Update(deltaTime);\n            float currBottom = Player.Y + Player.Height;\n\n            // 지면 착지 및 낭떠러지 이탈(코요테 타임 시작) 판정\n            bool onGround = false;\n            float landedY = 420f;\n            float footCenter = Player.X + Player.Width * 0.5f;\n\n            foreach (var seg in Grounds)\n            {\n                if (footCenter >= seg.StartX && footCenter <= seg.EndX)\n                {\n                    if (prevBottom <= seg.TopY + 12f && currBottom >= seg.TopY)\n                    {\n                        onGround = true;\n                        landedY = seg.TopY;\n                        break;\n                    }\n                }\n            }\n\n            Player.SetGrounded(onGround, landedY);\n\n            foreach (var obs in Obstacles)\n            {\n                obs.Update(deltaTime);\n                if (Player.CheckCollision(obs))\n                {\n                    Player.TakeDamage(obs.Damage);\n                }\n            }\n\n            foreach (var jelly in Jellies)\n            {\n                if (!jelly.IsCollected && Player.CheckCollision(jelly))\n                {\n                    Player.Heal(jelly.HealAmount);\n                    jelly.IsCollected = true;\n                }\n            }\n\n            if (Player.CurrentHp <= 0f || Player.Y > 620f)\n            {\n                IsGameOver = true;\n            }\n        }\n    }\n}\n';
+document.getElementById('csCodePreview').textContent = CSHARP_SOURCE;
+
+document.getElementById('downloadCsBtn').addEventListener('click', () => {
+  const blob = new Blob([CSHARP_SOURCE], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'CookieRunCoyote-v2.cs';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// --- 1. GameObject 기본 클래스 ---
+class GameObject {
+  constructor(x, y, width, height) {
+    this.x = x;
+    this.y = y;
+    this.width = width;
+    this.height = height;
+  }
+  update(deltaTime) {}
+  checkCollision(other) {
+    return this.x < other.x + other.width &&
+           this.x + this.width > other.x &&
+           this.y < other.y + other.height &&
+           this.y + this.height > other.y;
+  }
+}
+
+// --- 2. Cookie 플레이어 클래스 (1단 점프 전용 + 코요테 타임) ---
+class Cookie extends GameObject {
+  constructor(name, moveSpeed, maxHp, color) {
+    super(140, 324, 46, 76);
+    this.name = name;
+    this.moveSpeed = moveSpeed;
+    this.maxHp = maxHp;
+    this.currentHp = maxHp;
+    this.color = color;
+    this.hpDrainRate = 3.2;
+
+    this.velocityY = 0;
+    this.gravity = 1580;
+    this.jumpForce = 640;
+    this.isGrounded = true;
+    this.hasJumped = false; // 2단 점프 차단 플래그
+
+    this.coyoteTimeMs = 100;
+    this.coyoteTimeCounter = 0;
+    this.coyoteJumpCount = 0;
+    this.coyoteBannerTimer = 0;
+
+    this.isSliding = false;
+    this.normalHeight = 76;
+    this.slideHeight = 38;
+    this.invincibleTimer = 0;
+  }
+
+  setGrounded(grounded, groundY) {
+    if (grounded) {
+      if (!this.isGrounded) {
+        this.y = groundY - this.height;
+        this.velocityY = 0;
+      }
+      this.isGrounded = true;
+      this.hasJumped = false;
+      this.coyoteTimeCounter = this.coyoteTimeMs / 1000;
+    } else {
+      this.isGrounded = false;
+    }
+  }
+
+  update(deltaTime) {
+    this.x += this.moveSpeed * deltaTime;
+    this.currentHp = Math.max(0, this.currentHp - this.hpDrainRate * deltaTime);
+
+    if (this.invincibleTimer > 0) this.invincibleTimer = Math.max(0, this.invincibleTimer - deltaTime);
+    if (this.coyoteBannerTimer > 0) this.coyoteBannerTimer = Math.max(0, this.coyoteBannerTimer - deltaTime);
+
+    if (!this.isGrounded) {
+      if (this.coyoteTimeCounter > 0) {
+        this.coyoteTimeCounter = Math.max(0, this.coyoteTimeCounter - deltaTime);
+      }
+      this.velocityY += this.gravity * deltaTime;
+      this.y += this.velocityY * deltaTime;
+    }
+  }
+
+  tryJump() {
+    // 1단 점프만 허용: 지면에 있거나 코요테 타임 유예 시간 내일 때만 점프 가능
+    if (this.isGrounded || (!this.hasJumped && this.coyoteTimeCounter > 0)) {
+      const isCoyote = !this.isGrounded && this.coyoteTimeCounter > 0;
+      if (isCoyote) {
+        this.coyoteJumpCount++;
+        this.coyoteBannerTimer = 1.1;
+      }
+      this.setSlide(false);
+      this.velocityY = -this.jumpForce;
+      this.isGrounded = false;
+      this.hasJumped = true;
+      this.coyoteTimeCounter = 0;
+      return isCoyote;
+    }
+    return false;
+  }
+
+  setSlide(sliding) {
+    if (sliding && this.isGrounded && !this.isSliding) {
+      this.isSliding = true;
+      const bottom = this.y + this.height;
+      this.height = this.slideHeight;
+      this.y = bottom - this.height;
+    } else if (!sliding && this.isSliding) {
+      this.isSliding = false;
+      const bottom = this.y + this.height;
+      this.height = this.normalHeight;
+      this.y = bottom - this.height;
+    }
+  }
+
+  heal(amount) {
+    this.currentHp = Math.min(this.maxHp, this.currentHp + amount);
+  }
+
+  takeDamage(damage) {
+    if (this.invincibleTimer > 0) return;
+    this.currentHp = Math.max(0, this.currentHp - damage);
+    this.invincibleTimer = 0.9;
+  }
+}
+
+// --- 3. Obstacle & HealingJelly ---
+class Obstacle extends GameObject {
+  constructor(type, x, y, width, height) {
+    super(x, y, width, height);
+    this.type = type;
+    this.damage = type === 'Pitfall' ? 99999 : 22;
+    this.flySpeed = type === 'FlyingTrap' ? 135 : 0;
+  }
+  update(deltaTime) {
+    if (this.type === 'FlyingTrap') {
+      this.x -= this.flySpeed * deltaTime;
+    }
+  }
+}
+
+class HealingJelly extends GameObject {
+  constructor(x, y, healAmount = 14) {
+    super(x, y, 26, 26);
+    this.healAmount = healAmount;
+    this.isCollected = false;
+    this.bobOffset = Math.random() * Math.PI * 2;
+  }
+}
+
+// --- 4. GameManager ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const COOKIE_PRESETS = {
+  brave:  { name: '용감한 쿠키', speed: 320, hp: 100, color: '#e08e45' },
+  ninja:  { name: '닌자 맛 쿠키', speed: 420, hp: 85,  color: '#4a5568' },
+  muscle: { name: '근육 맛 쿠키', speed: 270, hp: 135, color: '#d97706' }
+};
+
+let player;
+let grounds = [];
+let obstacles = [];
+let jellies = [];
+let generatedUntilX = 0;
+let isGameOver = false;
+let gameOverReason = '';
+let lastTimestamp = 0;
+let fpsLimit = 0;
+let lastRenderTime = 0;
+let measuredFps = 60;
+let lastDeltaTime = 0.016;
+
+function initGame() {
+  const preset = COOKIE_PRESETS[document.getElementById('cookieSelect').value];
+  const coyoteMs = Number(document.getElementById('coyoteSelect').value);
+  fpsLimit = Number(document.getElementById('fpsSelect').value);
+
+  player = new Cookie(preset.name, preset.speed, preset.hp, preset.color);
+  player.coyoteTimeMs = coyoteMs;
+  player.coyoteTimeCounter = coyoteMs / 1000;
+
+  grounds = [{ startX: 0, endX: 980, topY: 400 }];
+  obstacles = [];
+  jellies = [];
+  generatedUntilX = 980;
+  isGameOver = false;
+  gameOverReason = '';
+
+  spawnCourseAhead(2400);
+}
+
+function spawnCourseAhead(targetX) {
+  let patternIdx = 0;
+  while (generatedUntilX < targetX) {
+    const pitWidth = 115 + (patternIdx % 2) * 25; // 1단 점프로 넘을 수 있는 낙사 구간
+    const segLength = 520 + (patternIdx % 3) * 140;
+    const segStart = generatedUntilX + pitWidth;
+    const segEnd = segStart + segLength;
+
+    grounds.push({ startX: segStart, endX: segEnd, topY: 400 });
+
+    // 낙사 구간 직전 코요테 점프 유도 젤리 배치
+    jellies.push(new HealingJelly(generatedUntilX - 25, 355, 14));
+    jellies.push(new HealingJelly(generatedUntilX + pitWidth * 0.5, 290, 14));
+
+    // 발판 중간에 가시 함정 또는 공중 비행 함정 배치
+    const midX = segStart + segLength * 0.52;
+    if (patternIdx % 2 === 0) {
+      obstacles.push(new Obstacle('SpikeTrap', midX, 362, 36, 38));
+      jellies.push(new HealingJelly(midX + 5, 285, 14));
+    } else {
+      obstacles.push(new Obstacle('FlyingTrap', midX + 180, 312, 54, 34));
+      jellies.push(new HealingJelly(midX, 365, 14));
+    }
+
+    generatedUntilX = segEnd;
+    patternIdx++;
+  }
+}
+
+function updateGame(deltaTime) {
+  if (isGameOver) return;
+
+  spawnCourseAhead(player.x + 1600);
+
+  const prevBottom = player.y + player.height;
+  player.update(deltaTime);
+  const currBottom = player.y + player.height;
+
+  // 발판 착지 판정
+  let onGround = false;
+  let landedY = 400;
+  const footCenter = player.x + player.width * 0.5;
+
+  for (const seg of grounds) {
+    if (footCenter >= seg.startX && footCenter <= seg.endX) {
+      if (prevBottom <= seg.topY + 14 && currBottom >= seg.topY) {
+        onGround = true;
+        landedY = seg.topY;
+        break;
+      }
+    }
+  }
+  player.setGrounded(onGround, landedY);
+
+  // 장애물 업데이트 및 충돌
+  for (const obs of obstacles) {
+    obs.update(deltaTime);
+    if (player.checkCollision(obs)) {
+      player.takeDamage(obs.damage);
+    }
+  }
+
+  // 젤리 획득 판정
+  for (const jelly of jellies) {
+    if (!jelly.isCollected && player.checkCollision(jelly)) {
+      player.heal(jelly.healAmount);
+      jelly.isCollected = true;
+    }
+  }
+
+  // 메모리 정리
+  const cleanupX = player.x - 400;
+  grounds = grounds.filter(g => g.endX > cleanupX);
+  obstacles = obstacles.filter(o => o.x + o.width > cleanupX);
+  jellies = jellies.filter(j => !j.isCollected && j.x + j.width > cleanupX);
+
+  if (player.y > 500) {
+    isGameOver = true;
+    gameOverReason = '낙사 구역으로 추락했습니다!';
+  } else if (player.currentHp <= 0) {
+    isGameOver = true;
+    gameOverReason = '체력이 모두 소진되었습니다!';
+  }
+}
+
+function render(now) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 배경 그리드
+  const camX = player.x - 160;
+  ctx.fillStyle = '#101522';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 1;
+  const gridStep = 80;
+  const offsetX = -(camX % gridStep);
+  for (let gx = offsetX; gx < canvas.width; gx += gridStep) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, canvas.height); ctx.stroke();
+  }
+
+  ctx.save();
+  ctx.translate(-camX, 0);
+
+  // 발판 및 발판 끝 코요테 타임 유효 거리 시각화
+  const coyoteDist = player.moveSpeed * (player.coyoteTimeMs / 1000);
+  for (const seg of grounds) {
+    ctx.fillStyle = '#2d3748';
+    ctx.fillRect(seg.startX, seg.topY, seg.endX - seg.startX, 60);
+    ctx.fillStyle = '#4fd1c5';
+    ctx.fillRect(seg.startX, seg.topY, seg.endX - seg.startX, 6);
+
+    // 코요테 타임 물리적 유예 거리 표시 (분홍색 영역)
+    if (coyoteDist > 0) {
+      ctx.fillStyle = 'rgba(255, 77, 141, 0.28)';
+      ctx.fillRect(seg.endX, seg.topY, coyoteDist, 42);
+      ctx.strokeStyle = '#ff4d8d';
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(seg.endX, seg.topY, coyoteDist, 42);
+      ctx.setLineDash([]);
+    }
+  }
+
+  // 회복 젤리
+  for (const jelly of jellies) {
+    if (jelly.isCollected) continue;
+    const bobY = Math.sin(now * 0.006 + jelly.bobOffset) * 4;
+    ctx.fillStyle = '#2ec4b6';
+    ctx.beginPath();
+    ctx.arc(jelly.x + 13, jelly.y + 13 + bobY, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(jelly.x + 11, jelly.y + 7 + bobY, 4, 12);
+    ctx.fillRect(jelly.x + 7, jelly.y + 11 + bobY, 12, 4);
+  }
+
+  // 방해물
+  for (const obs of obstacles) {
+    if (obs.type === 'SpikeTrap') {
+      ctx.fillStyle = '#ef476f';
+      ctx.beginPath();
+      ctx.moveTo(obs.x, obs.y + obs.height);
+      ctx.lineTo(obs.x + obs.width * 0.5, obs.y);
+      ctx.lineTo(obs.x + obs.width, obs.y + obs.height);
+      ctx.closePath();
+      ctx.fill();
+    } else if (obs.type === 'FlyingTrap') {
+      ctx.fillStyle = '#f72585';
+      ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(obs.x + 6, obs.y + 8, 12, 10);
+    }
+  }
+
+  // 플레이어 쿠키
+  const blink = player.invincibleTimer > 0 && Math.floor(now / 70) % 2 === 0;
+  if (!blink) {
+    ctx.fillStyle = player.color;
+    ctx.beginPath();
+    ctx.roundRect(player.x, player.y, player.width, player.height, 10);
+    ctx.fill();
+
+    // 눈 & 상태 표시
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(player.x + player.width - 13, player.y + 16, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.arc(player.x + player.width - 11, player.y + 16, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 코요테 점프 발동 알림 배너
+  if (player.coyoteBannerTimer > 0) {
+    ctx.fillStyle = '#ff85b3';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText(`COYOTE JUMP! (${player.coyoteTimeMs}ms)`, player.x - 20, player.y - 16);
+  }
+
+  ctx.restore();
+
+  // 상단 체력 바 HUD
+  const hpRatio = player.currentHp / player.maxHp;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(20, 18, 300, 22);
+  ctx.fillStyle = hpRatio > 0.3 ? '#2ec4b6' : '#ef476f';
+  ctx.fillRect(22, 20, 296 * hpRatio, 18);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(`${player.name} · 속도 ${player.moveSpeed} px/s`, 28, 33);
+
+  // 게임 오버 오버레이
+  if (isGameOver) {
+    ctx.fillStyle = 'rgba(10, 13, 20, 0.78)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('GAME OVER', canvas.width / 2, 185);
+    ctx.font = '16px sans-serif';
+    ctx.fillStyle = '#ffd166';
+    ctx.fillText(gameOverReason, canvas.width / 2, 220);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText(`이동 거리: ${Math.floor((player.x - 140) / 10)}m · 코요테 점프 성공: ${player.coyoteJumpCount}회 · [R] 키로 재시작`, canvas.width / 2, 255);
+    ctx.textAlign = 'left';
+  }
+
+  // 하단 텔레메트리 UI 갱신
+  document.getElementById('statDt').textContent = `${Math.round(measuredFps)} FPS / ${(lastDeltaTime * 1000).toFixed(1)}ms`;
+  document.getElementById('statDist').textContent = `${Math.floor((player.x - 140) / 10)} m`;
+  document.getElementById('statCoyote').textContent = `${Math.round(player.coyoteTimeCounter * 1000)} ms`;
+  document.getElementById('statCoyoteCnt').textContent = `${player.coyoteJumpCount} 회`;
+  document.getElementById('statHp').textContent = `${Math.ceil(player.currentHp)} / ${player.maxHp}`;
+}
+
+function loop(timestamp) {
+  if (!lastTimestamp) lastTimestamp = timestamp;
+  const rawElapsed = (timestamp - lastRenderTime) / 1000;
+
+  if (fpsLimit > 0 && rawElapsed < (1 / fpsLimit)) {
+    requestAnimationFrame(loop);
+    return;
+  }
+
+  const deltaTime = Math.min((timestamp - lastTimestamp) / 1000, 0.1);
+  lastTimestamp = timestamp;
+  lastRenderTime = timestamp;
+
+  if (deltaTime > 0) {
+    lastDeltaTime = deltaTime;
+    measuredFps = 1 / deltaTime;
+  }
+
+  updateGame(deltaTime);
+  render(timestamp);
+  requestAnimationFrame(loop);
+}
+
+// 입력 이벤트
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'ArrowUp') {
+    e.preventDefault();
+    if (!e.repeat) player.tryJump();
+  } else if (e.code === 'ArrowDown') {
+    e.preventDefault();
+    player.setSlide(true);
+  } else if (e.code === 'KeyR') {
+    initGame();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowDown') {
+    player.setSlide(false);
+  }
+});
+
+document.getElementById('coyoteSelect').addEventListener('change', (e) => {
+  player.coyoteTimeMs = Number(e.target.value);
+  if (player.isGrounded) player.coyoteTimeCounter = player.coyoteTimeMs / 1000;
+});
+
+document.getElementById('cookieSelect').addEventListener('change', initGame);
+document.getElementById('fpsSelect').addEventListener('change', (e) => {
+  fpsLimit = Number(e.target.value);
+});
+document.getElementById('restartBtn').addEventListener('click', initGame);
+
+initGame();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
