@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>포켓몬스터 골드 - 씬 아키텍처 플레이어블 데모</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; }
+  body {
+    background-color: #1e272e;
+    color: #f1f2f6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container {
+    display: flex;
+    gap: 24px;
+    max-width: 1000px;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .gameboy {
+    background: #dcdde1;
+    border-radius: 16px 16px 48px 16px;
+    padding: 24px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5), inset 0 2px 4px rgba(255,255,255,0.8);
+    width: 440px;
+    color: #2f3640;
+  }
+  .screen-bezel {
+    background: #353b48;
+    border-radius: 10px 10px 30px 10px;
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+  .screen-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #a4b0be;
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+  canvas {
+    display: block;
+    background: #9bbc0f;
+    border: 3px solid #1e272e;
+    width: 100%;
+    height: 320px;
+    image-rendering: pixelated;
+  }
+  .controls-info {
+    background: #2f3640;
+    color: #f5f6fa;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+  .btn-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  button {
+    background: #487eb0;
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.15s;
+  }
+  button:hover { background: #40739e; }
+  button:active { transform: translateY(1px); }
+  button.pause-btn { background: #e1b12c; color: #1e272e; }
+  button.pause-btn:hover { background: #fbc531; }
+  button.action-btn { background: #e84118; }
+  button.action-btn:hover { background: #c23616; }
+
+  .inspector {
+    background: #2f3640;
+    border-radius: 12px;
+    padding: 20px;
+    width: 440px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .inspector h2 {
+    font-size: 18px;
+    color: #fbc531;
+    border-bottom: 1px solid #57606f;
+    padding-bottom: 8px;
+  }
+  .state-card {
+    background: #1e272e;
+    padding: 12px;
+    border-radius: 8px;
+    border-left: 4px solid #00a8ff;
+    font-size: 13px;
+  }
+  .state-card div { margin-bottom: 4px; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: bold;
+    font-size: 12px;
+  }
+  .badge-active { background: #4cd137; color: #1e272e; }
+  .badge-paused { background: #fbc531; color: #1e272e; }
+  .log-box {
+    background: #141a1f;
+    border: 1px solid #485460;
+    border-radius: 8px;
+    padding: 10px;
+    height: 250px;
+    overflow-y: auto;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .log-enter { color: #4cd137; }
+  .log-exit { color: #ff6b6b; }
+  .log-pause { color: #fbc531; }
+  .log-battle { color: #00d2d3; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- 게임 화면 영역 -->
+  <div class="gameboy">
+    <div class="screen-bezel">
+      <div class="screen-header">
+        <span>DOT MATRIX WITH STEREO SOUND</span>
+        <span id="battery-status">● BATT</span>
+      </div>
+      <canvas id="gameCanvas" width="360" height="320"></canvas>
+    </div>
+
+    <div class="controls-info">
+      <strong>조작법:</strong> 방향키(이동) / Enter 또는 Z(확인·공격) / P 또는 ESC(일시정지)<br>
+      <strong>목표:</strong> 풀숲에서 야생 몬스터 처치 → 경험치바 상승 연출 확인 → Lv.3 달성 시 챔피언(명예의 전당) 진입!
+    </div>
+
+    <div class="btn-group">
+      <button onclick="handleInput('ArrowUp')">▲ 위</button>
+      <button class="pause-btn" onclick="sceneManager.togglePause()">⏸ 일시정지 (P)</button>
+      <button class="action-btn" onclick="handleInput('Enter')">Z / Enter (선택)</button>
+      <button onclick="handleInput('ArrowLeft')">◀ 왼쪽</button>
+      <button onclick="handleInput('ArrowDown')">▼ 아래</button>
+      <button onclick="handleInput('ArrowRight')">▶ 오른쪽</button>
+    </div>
+  </div>
+
+  <!-- 아키텍처 상태 및 라이프사이클 로그 -->
+  <div class="inspector">
+    <h2>Scene Architecture Inspector</h2>
+    <div class="state-card">
+      <div><strong>현재 활성 씬 (CurrentScene):</strong> <span id="ui-scene-name" class="badge badge-active">TitleScene</span></div>
+      <div><strong>게임 흐름 (GameFlow):</strong> <span id="ui-flow-state">타이틀 (TITLE)</span></div>
+      <div><strong>일시정지 (isPaused):</strong> <span id="ui-pause-state">false</span></div>
+      <div><strong>파트너 상태:</strong> 브케인 Lv.<span id="ui-level">1</span> (EXP: <span id="ui-exp">0</span>/100)</div>
+    </div>
+
+    <div>
+      <strong style="font-size:13px; color:#a4b0be;">라이프사이클 호출 로그 (Enter / Update / Exit):</strong>
+      <div class="log-box" id="log-box"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// 플레이어 공용 데이터
+const playerData = {
+  pokemon: "브케인",
+  level: 1,
+  exp: 0,
+  maxExp: 100,
+  hp: 40,
+  maxHp: 40,
+  defeatedCount: 0,
+  x: 2,
+  y: 4
+};
+
+// 로그 출력 유틸
+function addLog(msg, type = '') {
+  const logBox = document.getElementById('log-box');
+  const line = document.createElement('div');
+  if (type) line.className = type;
+  const time = new Date().toTimeString().split(' ')[0];
+  line.textContent = `[${time}] ${msg}`;
+  logBox.appendChild(line);
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+// ==========================================
+// 1. 추상 클래스 Scene (Enter / Update / Exit)
+// ==========================================
+class Scene {
+  constructor(name, flowName) {
+    if (new.target === Scene) {
+      throw new Error("추상 클래스 Scene은 직접 인스턴스화할 수 없습니다.");
+    }
+    this.name = name;
+    this.flowName = flowName;
+  }
+  Enter() {}
+  Update(dt) {}
+  Render(ctx) {}
+  Exit() {}
+  OnInput(key) {}
+}
+
+// ==========================================
+// 2. TitleScene (타이틀 화면)
+// ==========================================
+class TitleScene extends Scene {
+  constructor() {
+    super("TitleScene", "타이틀 (TITLE)");
+    this.blinkTimer = 0;
+  }
+  Enter() {
+    playerData.level = 1;
+    playerData.exp = 0;
+    playerData.hp = 40;
+    playerData.defeatedCount = 0;
+    playerData.x = 2;
+    playerData.y = 4;
+    addLog("TitleScene.Enter() - 타이틀 화면 초기화", "log-enter");
+  }
+  Update(dt) {
+    this.blinkTimer += dt;
+  }
+  Render(ctx) {
+    ctx.fillStyle = "#f8f9fa";
+    ctx.fillRect(0, 0, 360, 320);
+
+    ctx.fillStyle = "#d4af37";
+    ctx.fillRect(20, 25, 320, 95);
+    ctx.strokeStyle = "#2f3640";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(20, 25, 320, 95);
+
+    ctx.fillStyle = "#1e272e";
+    ctx.font = "bold 24px Malgun Gothic";
+    ctx.textAlign = "center";
+    ctx.fillText("포켓몬스터 골드", 180, 68);
+    ctx.font = "bold 14px Malgun Gothic";
+    ctx.fillText("POKÉMON GOLD - SCENE DEMO", 180, 98);
+
+    // 칠색조 실루엣 느낌의 심볼
+    ctx.fillStyle = "#e84118";
+    ctx.beginPath();
+    ctx.arc(180, 175, 28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fbc531";
+    ctx.beginPath();
+    ctx.arc(180, 175, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (Math.floor(this.blinkTimer * 2) % 2 === 0) {
+      ctx.fillStyle = "#1e272e";
+      ctx.font = "bold 16px Malgun Gothic";
+      ctx.fillText("▶ PRESS ENTER TO START ◀", 180, 255);
+    }
+    ctx.font = "12px Malgun Gothic";
+    ctx.fillStyle = "#57606f";
+    ctx.fillText("© 1999 Nintendo / Creatures / GAME FREAK", 180, 295);
+  }
+  OnInput(key) {
+    if (key === 'Enter' || key === 'z' || key === 'Z') {
+      sceneManager.ChangeScene(new FieldScene());
+    }
+  }
+  Exit() {
+    addLog("TitleScene.Exit() - 플레이(필드)로 전환", "log-exit");
+  }
+}
+
+// ==========================================
+// 3. FieldScene (필드 탐색 및 풀숲 조우)
+// ==========================================
+class FieldScene extends Scene {
+  constructor() {
+    super("FieldScene", "플레이 - 필드 탐색 (PLAY)");
+    this.tileSize = 40;
+    // 0: 길, 1: 나무(벽), 2: 풀숲(조우), 3: 챔피언 게이트(Lv.3 개방)
+    this.map = [
+      [1,1,1,1,1,1,1,1,1],
+      [1,0,0,0,0,0,0,3,1],
+      [1,0,2,2,2,0,0,0,1],
+      [1,0,2,2,2,0,0,0,1],
+      [1,0,0,0,0,0,2,2,1],
+      [1,0,0,0,0,0,2,2,1],
+      [1,0,0,0,0,0,0,0,1],
+      [1,1,1,1,1,1,1,1,1]
+    ];
+    this.message = "풀숲(짙은 녹색)을 걸어 몬스터와 조우하세요!";
+  }
+  Enter() {
+    addLog(`FieldScene.Enter() - 필드 복귀 (현재 Lv.${playerData.level})`, "log-enter");
+    if (playerData.level >= 3) {
+      this.message = "Lv.3 달성! 우측 상단 황금 게이트로 이동하세요!";
+    }
+  }
+  OnInput(key) {
+    let nx = playerData.x;
+    let ny = playerData.y;
+    if (key === 'ArrowUp') ny--;
+    else if (key === 'ArrowDown') ny++;
+    else if (key === 'ArrowLeft') nx--;
+    else if (key === 'ArrowRight') nx++;
+    else return;
+
+    const tile = this.map[ny][nx];
+    if (tile === 1) {
+      this.message = "나무가 가로막고 있습니다.";
+      return;
+    }
+
+    playerData.x = nx;
+    playerData.y = ny;
+
+    // 챔피언 게이트 체크
+    if (tile === 3) {
+      if (playerData.level >= 3) {
+        addLog("챔피언 입성 조건 충족! 명예의 전당으로 이동합니다.", "log-battle");
+        sceneManager.ChangeScene(new HonorScene());
+      } else {
+        this.message = `Lv.3 이상만 입장 가능! (현재 Lv.${playerData.level})`;
+      }
+      return;
+    }
+
+    // 풀숲 조우 체크 (55% 확률)
+    if (tile === 2) {
+      if (Math.random() < 0.55) {
+        addLog("풀숲에서 야생 몬스터 조우! BattleScene으로 전환", "log-battle");
+        sceneManager.ChangeScene(new BattleScene());
+      } else {
+        this.message = "부스럭... 풀숲을 수색 중입니다.";
+      }
+    } else {
+      this.message = playerData.level >= 3
+        ? "우측 상단 황금 게이트(★)로 들어가세요!"
+        : "풀숲으로 들어가 야생 포켓몬을 찾으세요.";
+    }
+  }
+  Render(ctx) {
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 9; c++) {
+        const t = this.map[r][c];
+        const px = c * this.tileSize;
+        const py = r * this.tileSize;
+
+        if (t === 0) ctx.fillStyle = "#badc58";
+        else if (t === 1) ctx.fillStyle = "#218c74";
+        else if (t === 2) ctx.fillStyle = "#44bd32";
+        else if (t === 3) ctx.fillStyle = playerData.level >= 3 ? "#fbc531" : "#7f8fa6";
+
+        ctx.fillRect(px, py, this.tileSize, this.tileSize);
+        ctx.strokeStyle = "rgba(0,0,0,0.08)";
+        ctx.strokeRect(px, py, this.tileSize, this.tileSize);
+
+        if (t === 1) {
+          ctx.fillStyle = "#1e272e";
+          ctx.beginPath();
+          ctx.arc(px + 20, py + 20, 14, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (t === 2) {
+          ctx.fillStyle = "#1e824c";
+          ctx.font = "bold 16px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("WW", px + 20, py + 26);
+        } else if (t === 3) {
+          ctx.fillStyle = "#1e272e";
+          ctx.font = "bold 18px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("★", px + 20, py + 26);
+        }
+      }
+    }
+
+    // 플레이어 캐릭터
+    const ppx = playerData.x * this.tileSize + 20;
+    const ppy = playerData.y * this.tileSize + 20;
+    ctx.fillStyle = "#eb2f06";
+    ctx.beginPath();
+    ctx.arc(ppx, ppy, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 하단 상태창
+    ctx.fillStyle = "rgba(30, 39, 46, 0.9)";
+    ctx.fillRect(8, 282, 344, 30);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "12px Malgun Gothic";
+    ctx.textAlign = "left";
+    ctx.fillText(this.message, 16, 301);
+  }
+  Exit() {
+    addLog("FieldScene.Exit() - 필드 상태 저장 및 씬 종료", "log-exit");
+  }
+}
+
+// ==========================================
+// 4. BattleScene (전투 및 경험치바 연출 완료 후 복귀)
+// ==========================================
+class BattleScene extends Scene {
+  constructor() {
+    super("BattleScene", "플레이 - 전투 화면 (BATTLE)");
+    const enemies = [
+      { name: "꼬렛", hp: 20, maxHp: 20, expYield: 65, color: "#9c88ff" },
+      { name: "구구", hp: 24, maxHp: 24, expYield: 75, color: "#e1b12c" },
+      { name: "치코리타", hp: 28, maxHp: 28, expYield: 90, color: "#4cd137" }
+    ];
+    this.enemy = enemies[Math.floor(Math.random() * enemies.length)];
+
+    // 핵심 설계: 전투 단계 분리 (COMMAND -> ENEMY_TURN -> EXP_ANIM -> REWARD_DONE)
+    // 몬스터 처치 직후 바로 Exit()하지 않고 경험치바 연출 완료까지 대기!
+    this.phase = "COMMAND";
+    this.dialog = `야생의 ${this.enemy.name}(이)가 나타났다! (Enter: 몸통박치기)`;
+    this.visualExp = playerData.exp;
+    this.targetExp = playerData.exp;
+    this.leveledUp = false;
+  }
+  Enter() {
+    addLog(`BattleScene.Enter() - 야생 ${this.enemy.name} 전투 돌입`, "log-enter");
+  }
+  Update(dt) {
+    // 경험치바 상승 애니메이션 연출 구간
+    if (this.phase === "EXP_ANIM") {
+      if (this.visualExp < this.targetExp) {
+        this.visualExp += 55 * dt; // 경험치바가 차오르는 속도
+        if (this.visualExp >= 100) {
+          this.visualExp -= 100;
+          this.targetExp -= 100;
+          playerData.level++;
+          playerData.maxHp += 10;
+          playerData.hp = playerData.maxHp;
+          this.leveledUp = true;
+          addLog(`레벨 업! 브케인 Lv.${playerData.level} 달성!`, "log-battle");
+        }
+        playerData.exp = Math.floor(this.visualExp);
+        updateInspectorUI();
+      } else {
+        playerData.exp = Math.floor(this.targetExp);
+        this.visualExp = playerData.exp;
+        this.phase = "REWARD_DONE";
+        this.dialog = this.leveledUp
+          ? `레벨 업! 브케인은 Lv.${playerData.level}(이)가 되었다! (Enter: 필드 복귀)`
+          : `경험치를 ${this.enemy.expYield} 얻었다! (Enter: 필드 복귀)`;
+        addLog("BattleScene: 경험치바 연출 및 보상 정산 완료 -> Exit 허용", "log-battle");
+      }
+    }
+  }
+  OnInput(key) {
+    if (key !== 'Enter' && key !== 'z' && key !== 'Z') return;
+
+    if (this.phase === "COMMAND") {
+      const dmg = 12 + playerData.level * 5;
+      this.enemy.hp = Math.max(0, this.enemy.hp - dmg);
+      addLog(`브케인의 몸통박치기! ${this.enemy.name}에게 ${dmg} 데미지`);
+
+      if (this.enemy.hp === 0) {
+        // 몬스터 처치! 즉시 Exit()하지 않고 EXP_ANIM 단계로 진입
+        playerData.defeatedCount++;
+        this.phase = "EXP_ANIM";
+        this.targetExp = playerData.exp + this.enemy.expYield;
+        this.dialog = `야생의 ${this.enemy.name}(을)를 쓰러뜨렸다! 경험치바 상승 중...`;
+        addLog(`몬스터 처치! 즉시 씬 전환 차단 -> 경험치바 상승 연출 시작`, "log-battle");
+      } else {
+        this.phase = "ENEMY_TURN";
+        this.dialog = `${this.enemy.name}의 반격! (Enter: 계속)`;
+      }
+    } else if (this.phase === "ENEMY_TURN") {
+      const enemyDmg = 4;
+      playerData.hp = Math.max(5, playerData.hp - enemyDmg);
+      this.phase = "COMMAND";
+      this.dialog = `브케인은 ${enemyDmg}의 피해를 입었다! (Enter: 공격)`;
+    } else if (this.phase === "EXP_ANIM") {
+      // 연출 중에는 조기 종료 방지
+      addLog("경험치 연출 진행 중 - 화면 전환 대기", "log-pause");
+    } else if (this.phase === "REWARD_DONE") {
+      // 보상 연출 완료 후 비로소 FieldScene으로 복귀
+      sceneManager.ChangeScene(new FieldScene());
+    }
+  }
+  Render(ctx) {
+    ctx.fillStyle = "#f5f6fa";
+    ctx.fillRect(0, 0, 360, 320);
+
+    // 적 포켓몬 영역
+    ctx.fillStyle = "#dcdde1";
+    ctx.beginPath();
+    ctx.ellipse(260, 105, 55, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (this.enemy.hp > 0) {
+      ctx.fillStyle = this.enemy.color;
+      ctx.beginPath();
+      ctx.arc(260, 75, 28, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 적 상태박스
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(20, 25, 165, 54);
+    ctx.strokeStyle = "#2f3640";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(20, 25, 165, 54);
+    ctx.fillStyle = "#1e272e";
+    ctx.font = "bold 14px Malgun Gothic";
+    ctx.textAlign = "left";
+    ctx.fillText(`야생 ${this.enemy.name}  Lv.2`, 30, 46);
+    // 적 HP바
+    ctx.fillStyle = "#dcdde1";
+    ctx.fillRect(30, 56, 140, 10);
+    ctx.fillStyle = "#4cd137";
+    ctx.fillRect(30, 56, 140 * (this.enemy.hp / this.enemy.maxHp), 10);
+
+    // 아군 포켓몬 영역
+    ctx.fillStyle = "#dcdde1";
+    ctx.beginPath();
+    ctx.ellipse(95, 215, 65, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#e84118";
+    ctx.beginPath();
+    ctx.arc(95, 182, 32, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 아군 상태박스 (HP + 경험치바)
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(175, 145, 170, 74);
+    ctx.strokeRect(175, 145, 170, 74);
+    ctx.fillStyle = "#1e272e";
+    ctx.fillText(`${playerData.pokemon}  Lv.${playerData.level}`, 185, 166);
+    // 아군 HP바
+    ctx.fillStyle = "#dcdde1";
+    ctx.fillRect(185, 176, 145, 9);
+    ctx.fillStyle = "#4cd137";
+    ctx.fillRect(185, 176, 145 * (playerData.hp / playerData.maxHp), 9);
+    // 아군 EXP 경험치바 (파란색)
+    ctx.fillStyle = "#2f3640";
+    ctx.font = "bold 10px sans-serif";
+    ctx.fillText("EXP", 185, 203);
+    ctx.fillStyle = "#dcdde1";
+    ctx.fillRect(212, 195, 118, 8);
+    ctx.fillStyle = "#00a8ff";
+    ctx.fillRect(212, 195, 118 * (Math.min(100, this.visualExp) / 100), 8);
+
+    // 하단 대화창
+    ctx.fillStyle = "#1e272e";
+    ctx.fillRect(10, 232, 340, 78);
+    ctx.strokeStyle = "#fbc531";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(10, 232, 340, 78);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "13px Malgun Gothic";
+    ctx.fillText(this.dialog, 22, 265);
+  }
+  Exit() {
+    addLog("BattleScene.Exit() - 전투 보상 처리 완료 후 안전하게 종료", "log-exit");
+  }
+}
+
+// ==========================================
+// 5. HonorScene (명예의 전당 - 결과 화면)
+// ==========================================
+class HonorScene extends Scene {
+  constructor() {
+    super("HonorScene", "결과 - 명예의 전당 (RESULT)");
+    this.confetti = Array.from({ length: 25 }, () => ({
+      x: Math.random() * 360,
+      y: Math.random() * 320,
+      speed: 30 + Math.random() * 50,
+      color: ["#fbc531", "#00a8ff", "#4cd137", "#e84118"][Math.floor(Math.random() * 4)]
+    }));
+  }
+  Enter() {
+    addLog("HonorScene.Enter() - 명예의 전당 기록 등록!", "log-enter");
+  }
+  Update(dt) {
+    this.confetti.forEach(c => {
+      c.y += c.speed * dt;
+      if (c.y > 320) c.y = -10;
+    });
+  }
+  Render(ctx) {
+    ctx.fillStyle = "#192a56";
+    ctx.fillRect(0, 0, 360, 320);
+
+    this.confetti.forEach(c => {
+      ctx.fillStyle = c.color;
+      ctx.fillRect(c.x, c.y, 6, 6);
+    });
+
+    ctx.fillStyle = "#fbc531";
+    ctx.font = "bold 22px Malgun Gothic";
+    ctx.textAlign = "center";
+    ctx.fillText("★ 명예의 전당 입성 ★", 180, 55);
+
+    ctx.fillStyle = "rgba(255,255,255,0.12)";
+    ctx.fillRect(40, 75, 280, 155);
+    ctx.strokeStyle = "#fbc531";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(40, 75, 280, 155);
+
+    ctx.fillStyle = "#e84118";
+    ctx.beginPath();
+    ctx.arc(180, 128, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 16px Malgun Gothic";
+    ctx.fillText(`챔피언 파트너: ${playerData.pokemon} (Lv.${playerData.level})`, 180, 182);
+    ctx.font = "13px Malgun Gothic";
+    ctx.fillText(`총 처치한 야생 몬스터: ${playerData.defeatedCount}마리`, 180, 208);
+
+    ctx.fillStyle = "#4cd137";
+    ctx.font = "bold 14px Malgun Gothic";
+    ctx.fillText("Press Enter to Return to Title", 180, 275);
+  }
+  OnInput(key) {
+    if (key === 'Enter' || key === 'z' || key === 'Z') {
+      sceneManager.ChangeScene(new TitleScene());
+    }
+  }
+  Exit() {
+    addLog("HonorScene.Exit() - 명예의 전당 종료, 타이틀로 복귀", "log-exit");
+  }
+}
+
+// ==========================================
+// 6. SceneManager (씬 전환 및 일시정지 제어)
+// ==========================================
+class SceneManager {
+  constructor() {
+    this.currentScene = null;
+    this.isPaused = false;
+  }
+  ChangeScene(newScene) {
+    if (this.currentScene) {
+      this.currentScene.Exit();
+    }
+    this.isPaused = false;
+    this.currentScene = newScene;
+    this.currentScene.Enter();
+    updateInspectorUI();
+  }
+  togglePause() {
+    // 플레이 중(FieldScene, BattleScene)일 때만 일시정지 허용
+    if (this.currentScene instanceof FieldScene || this.currentScene instanceof BattleScene) {
+      this.isPaused = !this.isPaused;
+      addLog(`SceneManager.togglePause() -> isPaused = ${this.isPaused}`, "log-pause");
+      updateInspectorUI();
+    } else {
+      addLog("타이틀/명예의 전당 화면에서는 일시정지가 동작하지 않습니다.", "log-pause");
+    }
+  }
+  Update(dt) {
+    if (!this.currentScene) return;
+    if (!this.isPaused) {
+      this.currentScene.Update(dt);
+    }
+  }
+  Render(ctx) {
+    if (!this.currentScene) return;
+    this.currentScene.Render(ctx);
+
+    // 일시정지 오버레이 렌더링
+    if (this.isPaused) {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
+      ctx.fillRect(0, 0, 360, 320);
+
+      ctx.fillStyle = "#fbc531";
+      ctx.fillRect(70, 115, 220, 90);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(70, 115, 220, 90);
+
+      ctx.fillStyle = "#1e272e";
+      ctx.font = "bold 20px Malgun Gothic";
+      ctx.textAlign = "center";
+      ctx.fillText("⏸ PAUSED (일시정지)", 180, 155);
+      ctx.font = "12px Malgun Gothic";
+      ctx.fillText("P 키 또는 일시정지 버튼을 눌러 재개", 180, 182);
+    }
+  }
+}
+
+function updateInspectorUI() {
+  const sceneBadge = document.getElementById('ui-scene-name');
+  sceneBadge.textContent = sceneManager.currentScene.name;
+  sceneBadge.className = sceneManager.isPaused ? "badge badge-paused" : "badge badge-active";
+
+  document.getElementById('ui-flow-state').textContent = sceneManager.currentScene.flowName;
+  document.getElementById('ui-pause-state').textContent = String(sceneManager.isPaused);
+  document.getElementById('ui-level').textContent = playerData.level;
+  document.getElementById('ui-exp').textContent = playerData.exp;
+}
+
+const sceneManager = new SceneManager();
+sceneManager.ChangeScene(new TitleScene());
+
+function handleInput(key) {
+  if (key === 'p' || key === 'P' || key === 'Escape') {
+    sceneManager.togglePause();
+    return;
+  }
+  if (!sceneManager.isPaused && sceneManager.currentScene) {
+    sceneManager.currentScene.OnInput(key);
+    updateInspectorUI();
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+    e.preventDefault();
+  }
+  handleInput(e.key);
+});
+
+let lastTime = performance.now();
+function gameLoop(now) {
+  const dt = (now - lastTime) / 1000;
+  lastTime = now;
+
+  sceneManager.Update(dt);
+  sceneManager.Render(ctx);
+
+  requestAnimationFrame(gameLoop);
+}
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>

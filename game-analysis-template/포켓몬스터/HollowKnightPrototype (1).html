@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>Hollow Knight Prototype - Non-Linear Map & Focus Heal</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #090b10;
+    color: #e6edf3;
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+  }
+  #game-wrap {
+    position: relative;
+    width: 960px;
+    height: 540px;
+    border: 2px solid #303a4b;
+    box-shadow: 0 0 36px rgba(0, 0, 0, 0.85);
+    background: #0d111a;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  .controls-bar {
+    margin-top: 12px;
+    font-size: 13px;
+    color: #9ba7b8;
+    background: #131926;
+    padding: 8px 18px;
+    border-radius: 6px;
+    border: 1px solid #263042;
+  }
+  .controls-bar b { color: #f0f6fc; }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="gameCanvas" width="960" height="540"></canvas>
+</div>
+<div class="controls-bar">
+  <b>이동:</b> ← → / A D &nbsp;|&nbsp;
+  <b>점프(가변 높이):</b> Space / W / ↑ &nbsp;|&nbsp;
+  <b>대못 공격:</b> Z / J &nbsp;|&nbsp;
+  <b>집중 회복(1.5초 꾹 누르기):</b> C / K &nbsp;|&nbsp;
+  <b>일시정지:</b> ESC / P
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const W = 960, H = 540, WALL = 40;
+const GameState = { TITLE: 'TITLE', PLAYING: 'PLAYING', PAUSED: 'PAUSED', RESULT: 'RESULT' };
+const RoomType = {
+  START: 'START',
+  COMBAT: 'COMBAT',
+  TRAP: 'TRAP',
+  CORRIDOR: 'CORRIDOR',
+  HIDDEN: 'HIDDEN',
+  BOSS: 'BOSS'
+};
+
+const RoomMeta = {
+  START: { label: '시작 지역 (잊혀진 교차로)', color: '#7ee787' },
+  COMBAT: { label: '일반 전투방', color: '#ffa657' },
+  TRAP: { label: '함정방 (가시 구덩이)', color: '#ff7b72' },
+  CORRIDOR: { label: '통로방', color: '#79c0ff' },
+  HIDDEN: { label: '히든방 (영혼의 성소)', color: '#d2a8ff' },
+  BOSS: { label: '보스방 (거짓 기사)', color: '#ff4d6d' }
+};
+
+class Room {
+  constructor(gx, gy, type) {
+    this.gx = gx;
+    this.gy = gy;
+    this.type = type;
+    this.walls = [];
+    this.platforms = [];
+    this.hazards = [];
+    this.enemies = [];
+    this.doors = {}; // { up, down, left, right } -> target "gx,gy"
+    this.visited = false;
+    this.cleared = (type !== RoomType.COMBAT && type !== RoomType.BOSS);
+    this.soulOrbCollected = false;
+  }
+
+  buildBaseWalls() {
+    this.walls = [];
+    const doorW = 140;
+    const doorH = 110;
+    const sideW = (W - doorW) / 2;
+
+    // 천장
+    if (this.doors.up) {
+      this.walls.push({ x: 0, y: 0, w: sideW, h: WALL });
+      this.walls.push({ x: W - sideW, y: 0, w: sideW, h: WALL });
+    } else {
+      this.walls.push({ x: 0, y: 0, w: W, h: WALL });
+    }
+
+    // 바닥
+    if (this.doors.down) {
+      this.walls.push({ x: 0, y: H - WALL, w: sideW, h: WALL });
+      this.walls.push({ x: W - sideW, y: H - WALL, w: sideW, h: WALL });
+    } else {
+      this.walls.push({ x: 0, y: H - WALL, w: W, h: WALL });
+    }
+
+    // 왼쪽 벽
+    if (this.doors.left) {
+      this.walls.push({ x: 0, y: 0, w: WALL, h: H - WALL - doorH });
+    } else {
+      this.walls.push({ x: 0, y: 0, w: WALL, h: H });
+    }
+
+    // 오른쪽 벽
+    if (this.doors.right) {
+      this.walls.push({ x: W - WALL, y: 0, w: WALL, h: H - WALL - doorH });
+    } else {
+      this.walls.push({ x: W - WALL, y: 0, w: WALL, h: H });
+    }
+  }
+
+  addReachablePlatform(x, targetY, w, baseFloorY, maxJumpHeight) {
+    const safeStep = maxJumpHeight * 0.78;
+    const clampedY = Math.max(targetY, baseFloorY - safeStep);
+    this.platforms.push({ x, y: clampedY, w, h: 16 });
+    return clampedY;
+  }
+
+  buildInterior(maxJumpH) {
+    this.platforms = [];
+    this.hazards = [];
+    this.enemies = [];
+    const floorY = H - WALL;
+
+    // 위/아래 문이 열려 있을 때 수직 이동을 돕는 중앙 발판 계단 자동 보정
+    const addVerticalLadder = (startY) => {
+      if (this.doors.up) {
+        const y3 = this.addReachablePlatform(260, floorY - 335, 140, startY, maxJumpH);
+        this.addReachablePlatform(410, floorY - 430, 140, y3, maxJumpH);
+      }
+      if (this.doors.down) {
+        // 아래 구멍 양옆에 안전 착지/도약 발판 배치
+        this.addReachablePlatform(230, floorY - 95, 130, floorY, maxJumpH);
+        this.addReachablePlatform(600, floorY - 95, 130, floorY, maxJumpH);
+      }
+    };
+
+    if (this.type === RoomType.START) {
+      const y1 = this.addReachablePlatform(210, floorY - 115, 160, floorY, maxJumpH);
+      this.addReachablePlatform(590, floorY - 115, 160, floorY, maxJumpH);
+      const y2 = this.addReachablePlatform(400, floorY - 225, 160, y1, maxJumpH);
+      addVerticalLadder(y2);
+    } else if (this.type === RoomType.COMBAT) {
+      const y1 = this.addReachablePlatform(160, floorY - 115, 170, floorY, maxJumpH);
+      this.addReachablePlatform(630, floorY - 115, 170, floorY, maxJumpH);
+      const y2 = this.addReachablePlatform(395, floorY - 225, 170, y1, maxJumpH);
+      addVerticalLadder(y2);
+
+      this.enemies.push(
+        { x: 250, y: floorY - 36, w: 34, h: 36, vx: 110, hp: 3, maxHp: 3, isBoss: false, minX: 90, maxX: 400 },
+        { x: 680, y: floorY - 36, w: 34, h: 36, vx: -110, hp: 3, maxHp: 3, isBoss: false, minX: 560, maxX: 870 }
+      );
+    } else if (this.type === RoomType.TRAP) {
+      if (!this.doors.down) {
+        this.hazards.push({ x: 230, y: floorY - 20, w: 140, h: 20 });
+        this.hazards.push({ x: 590, y: floorY - 20, w: 140, h: 20 });
+      } else {
+        this.hazards.push({ x: 140, y: floorY - 20, w: 110, h: 20 });
+        this.hazards.push({ x: 710, y: floorY - 20, w: 110, h: 20 });
+      }
+      const y1 = this.addReachablePlatform(215, floorY - 115, 160, floorY, maxJumpH);
+      this.addReachablePlatform(585, floorY - 115, 160, floorY, maxJumpH);
+      const y2 = this.addReachablePlatform(400, floorY - 220, 160, y1, maxJumpH);
+      addVerticalLadder(y2);
+    } else if (this.type === RoomType.CORRIDOR) {
+      const y1 = this.addReachablePlatform(190, floorY - 115, 150, floorY, maxJumpH);
+      const y2 = this.addReachablePlatform(405, floorY - 225, 150, y1, maxJumpH);
+      this.addReachablePlatform(620, floorY - 115, 150, floorY, maxJumpH);
+      addVerticalLadder(y2);
+    } else if (this.type === RoomType.HIDDEN) {
+      const y1 = this.addReachablePlatform(180, floorY - 115, 160, floorY, maxJumpH);
+      const y2 = this.addReachablePlatform(390, floorY - 225, 180, y1, maxJumpH);
+      this.addReachablePlatform(620, floorY - 115, 160, floorY, maxJumpH);
+      addVerticalLadder(y2);
+    } else if (this.type === RoomType.BOSS) {
+      const y1 = this.addReachablePlatform(140, floorY - 120, 170, floorY, maxJumpH);
+      this.addReachablePlatform(650, floorY - 120, 170, floorY, maxJumpH);
+      const y2 = this.addReachablePlatform(395, floorY - 235, 170, y1, maxJumpH);
+      addVerticalLadder(y2);
+
+      this.enemies.push({
+        x: 620, y: floorY - 76, w: 68, h: 76, vx: -155, hp: 12, maxHp: 12, isBoss: true, minX: 90, maxX: 870
+      });
+    }
+  }
+}
+
+class Game {
+  constructor() {
+    this.state = GameState.TITLE;
+    this.keys = {};
+    this.justPressed = {};
+    this.resultWin = false;
+    this.rooms = {};
+    this.currentRoom = null;
+
+    this.player = {
+      x: 140, y: H - WALL - 44, w: 28, h: 44,
+      vx: 0, vy: 0,
+      speed: 280,
+      jumpVel: 650,
+      gravity: 1480,
+      onGround: false,
+      facing: 1,
+      masks: 5,
+      maxMasks: 5,
+      soul: 66,
+      maxSoul: 100,
+      invuln: 0,
+      attackTimer: 0,
+      attackCooldown: 0,
+      focusTimer: 0,
+      focusRequired: 1.5,
+      isFocusing: false
+    };
+
+    this.bindEvents();
+  }
+
+  get maxJumpHeight() {
+    return (this.player.jumpVel * this.player.jumpVel) / (2 * this.player.gravity);
+  }
+
+  bindEvents() {
+    window.addEventListener('keydown', (e) => {
+      const code = e.code;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+        e.preventDefault();
+      }
+      if (!this.keys[code]) this.justPressed[code] = true;
+      this.keys[code] = true;
+
+      if (code === 'Escape' || code === 'KeyP') {
+        if (this.state === GameState.PLAYING) {
+          this.state = GameState.PAUSED;
+          this.cancelFocus();
+        } else if (this.state === GameState.PAUSED) {
+          this.state = GameState.PLAYING;
+        }
+      }
+
+      if (code === 'Enter' || code === 'Space') {
+        if (this.state === GameState.TITLE || this.state === GameState.RESULT) {
+          this.initWorld();
+          this.state = GameState.PLAYING;
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const code = e.code;
+      this.keys[code] = false;
+      // 가변 점프: 점프 버튼을 일찍 떼면 상승 속도 감쇠
+      if ((code === 'Space' || code === 'KeyW' || code === 'ArrowUp') && this.player.vy < -180) {
+        this.player.vy *= 0.52;
+      }
+    });
+
+    canvas.addEventListener('click', () => {
+      if (this.state === GameState.TITLE || this.state === GameState.RESULT) {
+        this.initWorld();
+        this.state = GameState.PLAYING;
+      }
+    });
+  }
+
+  initWorld() {
+    this.rooms = {};
+    const pool = [
+      RoomType.COMBAT, RoomType.TRAP, RoomType.CORRIDOR, RoomType.HIDDEN,
+      RoomType.COMBAT, RoomType.TRAP, RoomType.CORRIDOR
+    ];
+    // 피셔-예이츠 셔플
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+
+    const startKey = '0,1';
+    const bossKey = '2,1';
+    let idx = 0;
+
+    for (let y = 0; y < 3; y++) {
+      for (let x = 0; x < 3; x++) {
+        const key = `${x},${y}`;
+        let type;
+        if (key === startKey) type = RoomType.START;
+        else if (key === bossKey) type = RoomType.BOSS;
+        else type = pool[idx++];
+        this.rooms[key] = new Room(x, y, type);
+      }
+    }
+
+    // 비선형 다중 루프 연결: 모든 방에 최소 2개 ~ 최대 4개의 길 보장
+    const edges = [
+      ['0,0', '1,0'], ['1,0', '2,0'], ['2,0', '2,1'], ['2,1', '2,2'],
+      ['2,2', '1,2'], ['1,2', '0,2'], ['0,2', '0,1'], ['0,1', '0,0'],
+      ['0,1', '1,1'], ['1,1', '1,0'], ['1,1', '1,2'], ['1,1', '2,1']
+    ];
+
+    for (const [k1, k2] of edges) {
+      const r1 = this.rooms[k1];
+      const r2 = this.rooms[k2];
+      if (r2.gx === r1.gx + 1) { r1.doors.right = k2; r2.doors.left = k1; }
+      else if (r2.gx === r1.gx - 1) { r1.doors.left = k2; r2.doors.right = k1; }
+      else if (r2.gy === r1.gy + 1) { r1.doors.down = k2; r2.doors.up = k1; }
+      else if (r2.gy === r1.gy - 1) { r1.doors.up = k2; r2.doors.down = k1; }
+    }
+
+    const maxJH = this.maxJumpHeight;
+    for (const key in this.rooms) {
+      this.rooms[key].buildBaseWalls();
+      this.rooms[key].buildInterior(maxJH);
+    }
+
+    this.currentRoom = this.rooms[startKey];
+    this.currentRoom.visited = true;
+
+    this.player.x = 150;
+    this.player.y = H - WALL - this.player.h;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.masks = 5;
+    this.player.soul = 66;
+    this.player.invuln = 0;
+    this.cancelFocus();
+  }
+
+  cancelFocus() {
+    this.player.isFocusing = false;
+    this.player.focusTimer = 0;
+  }
+
+  aabb(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  update(dt) {
+    if (this.state !== GameState.PLAYING) {
+      this.justPressed = {};
+      return;
+    }
+
+    const p = this.player;
+    const room = this.currentRoom;
+
+    if (p.invuln > 0) p.invuln -= dt;
+    if (p.attackTimer > 0) p.attackTimer -= dt;
+    if (p.attackCooldown > 0) p.attackCooldown -= dt;
+
+    const left = this.keys['ArrowLeft'] || this.keys['KeyA'];
+    const right = this.keys['ArrowRight'] || this.keys['KeyD'];
+    const jumpPressed = this.justPressed['Space'] || this.justPressed['KeyW'] || this.justPressed['ArrowUp'];
+    const attackPressed = this.justPressed['KeyZ'] || this.justPressed['KeyJ'];
+    const focusHeld = this.keys['KeyC'] || this.keys['KeyK'];
+
+    // 1.5초 집중(Focus) 회복 처리
+    const isMoving = left || right || !p.onGround;
+    if (focusHeld && !isMoving && p.masks < p.maxMasks && p.soul >= 33) {
+      p.isFocusing = true;
+      p.focusTimer += dt;
+      if (p.focusTimer >= p.focusRequired) {
+        p.soul -= 33;
+        p.masks = Math.min(p.maxMasks, p.masks + 1);
+        p.focusTimer = 0;
+      }
+    } else {
+      this.cancelFocus();
+    }
+
+    // 이동 처리 (집중 중에는 이동 불가)
+    if (!p.isFocusing) {
+      if (left && !right) {
+        p.vx = -p.speed;
+        p.facing = -1;
+      } else if (right && !left) {
+        p.vx = p.speed;
+        p.facing = 1;
+      } else {
+        p.vx = 0;
+      }
+
+      if (jumpPressed && p.onGround) {
+        p.vy = -p.jumpVel;
+        p.onGround = false;
+      }
+
+      if (attackPressed && p.attackCooldown <= 0) {
+        p.attackTimer = 0.16;
+        p.attackCooldown = 0.32;
+        this.performNailAttack();
+      }
+    } else {
+      p.vx = 0;
+    }
+
+    // 수평 이동 & 벽 충돌
+    p.x += p.vx * dt;
+    for (const w of room.walls) {
+      if (this.aabb(p, w)) {
+        if (p.vx > 0) p.x = w.x - p.w;
+        else if (p.vx < 0) p.x = w.x + w.w;
+      }
+    }
+
+    // 중력 & 수직 이동 & 벽/단방향 발판 충돌
+    const prevBottom = p.y + p.h;
+    p.vy += p.gravity * dt;
+    p.y += p.vy * dt;
+    p.onGround = false;
+
+    for (const w of room.walls) {
+      if (this.aabb(p, w)) {
+        if (p.vy > 0) {
+          p.y = w.y - p.h;
+          p.vy = 0;
+          p.onGround = true;
+        } else if (p.vy < 0) {
+          p.y = w.y + w.h;
+          p.vy = 0;
+        }
+      }
+    }
+
+    if (p.vy >= 0) {
+      for (const plat of room.platforms) {
+        if (
+          p.x + p.w > plat.x &&
+          p.x < plat.x + plat.w &&
+          prevBottom <= plat.y + 8 &&
+          p.y + p.h >= plat.y
+        ) {
+          p.y = plat.y - p.h;
+          p.vy = 0;
+          p.onGround = true;
+        }
+      }
+    }
+
+    // 히든방 영혼 구슬 획득
+    if (room.type === RoomType.HIDDEN && !room.soulOrbCollected) {
+      const orb = { x: W / 2 - 18, y: H - WALL - 275, w: 36, h: 36 };
+      if (this.aabb(p, orb)) {
+        room.soulOrbCollected = true;
+        p.soul = p.maxSoul;
+        p.masks = p.maxMasks;
+      }
+    }
+
+    // 함정 충돌
+    for (const hz of room.hazards) {
+      if (this.aabb(p, hz)) {
+        this.damagePlayer(1);
+        p.vy = -380;
+      }
+    }
+
+    // 적 업데이트 & 충돌
+    for (let i = room.enemies.length - 1; i >= 0; i--) {
+      const e = room.enemies[i];
+      e.x += e.vx * dt;
+      if (e.x <= e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+      if (e.x + e.w >= e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+
+      if (this.aabb(p, e)) {
+        this.damagePlayer(e.isBoss ? 2 : 1);
+      }
+    }
+
+    if (room.enemies.length === 0 && !room.cleared) {
+      room.cleared = true;
+      if (room.type === RoomType.BOSS) {
+        this.resultWin = true;
+        this.state = GameState.RESULT;
+      }
+    }
+
+    // 방 전환 체크 (4방향 문 - 전투/보스방은 클리어 시 개방)
+    this.checkRoomTransition();
+
+    this.justPressed = {};
+  }
+
+  performNailAttack() {
+    const p = this.player;
+    const slash = {
+      x: p.facing === 1 ? p.x + p.w : p.x - 56,
+      y: p.y + 4,
+      w: 56,
+      h: p.h - 6
+    };
+
+    const room = this.currentRoom;
+    for (let i = room.enemies.length - 1; i >= 0; i--) {
+      const e = room.enemies[i];
+      if (this.aabb(slash, e)) {
+        e.hp -= 1;
+        p.soul = Math.min(p.maxSoul, p.soul + 15);
+        // 넉백
+        e.x += p.facing * 22;
+        if (e.hp <= 0) {
+          room.enemies.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  damagePlayer(amount) {
+    const p = this.player;
+    if (p.invuln > 0) return;
+    p.masks = Math.max(0, p.masks - amount);
+    p.invuln = 1.1;
+    this.cancelFocus();
+    if (p.masks <= 0) {
+      this.resultWin = false;
+      this.state = GameState.RESULT;
+    }
+  }
+
+  checkRoomTransition() {
+    const p = this.player;
+    const room = this.currentRoom;
+    const doorsOpen = room.cleared;
+
+    if (!doorsOpen) {
+      // 클리어 전에는 문 경계 밖으로 나가지 못하도록 클램프
+      if (p.x < WALL) p.x = WALL;
+      if (p.x + p.w > W - WALL) p.x = W - WALL - p.w;
+      if (p.y < WALL) p.y = WALL;
+      if (p.y + p.h > H - WALL) { p.y = H - WALL - p.h; p.vy = 0; p.onGround = true; }
+      return;
+    }
+
+    if (p.x < 8 && room.doors.left) {
+      this.enterRoom(room.doors.left, W - WALL - p.w - 16, H - WALL - p.h);
+    } else if (p.x + p.w > W - 8 && room.doors.right) {
+      this.enterRoom(room.doors.right, WALL + 16, H - WALL - p.h);
+    } else if (p.y < 8 && room.doors.up) {
+      this.enterRoom(room.doors.up, W / 2 - p.w / 2, H - WALL - p.h - 14);
+    } else if (p.y + p.h > H - 8 && room.doors.down) {
+      this.enterRoom(room.doors.down, W / 2 - p.w / 2, WALL + 16);
+    }
+  }
+
+  enterRoom(targetKey, spawnX, spawnY) {
+    this.currentRoom = this.rooms[targetKey];
+    this.currentRoom.visited = true;
+    this.player.x = spawnX;
+    this.player.y = spawnY;
+    this.player.vy = 0;
+    this.cancelFocus();
+  }
+
+  draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    if (this.state === GameState.TITLE) {
+      this.drawTitle();
+      return;
+    }
+
+    this.drawRoom();
+    this.drawPlayer();
+    this.drawHUD();
+    this.drawMinimap();
+
+    if (this.state === GameState.PAUSED) {
+      this.drawPauseOverlay();
+    } else if (this.state === GameState.RESULT) {
+      this.drawResultOverlay();
+    }
+  }
+
+  drawTitle() {
+    ctx.fillStyle = '#0d111a';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f0f6fc';
+    ctx.font = 'bold 44px sans-serif';
+    ctx.fillText('HOLLOW KNIGHT : PROTOTYPE', W / 2, 185);
+
+    ctx.fillStyle = '#79c0ff';
+    ctx.font = '18px sans-serif';
+    ctx.fillText('비선형 다중 경로 탐색 · 1.5초 집중 회복 · 미니맵 지원', W / 2, 230);
+
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '15px sans-serif';
+    ctx.fillText('각 방은 최소 2개 이상의 출구로 연결되어 자유롭게 탐험할 수 있습니다.', W / 2, 285);
+    ctx.fillText('영혼이 33 이상일 때 C 또는 K 키를 1.5초간 꾹 누르면 체력(가면) 1칸을 회복합니다.', W / 2, 312);
+
+    ctx.fillStyle = '#7ee787';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText('[ ENTER / SPACE / 화면 클릭으로 시작 ]', W / 2, 395);
+  }
+
+  drawRoom() {
+    const room = this.currentRoom;
+    const meta = RoomMeta[room.type];
+
+    // 배경 격자 분위기
+    ctx.fillStyle = '#111622';
+    ctx.fillRect(0, 0, W, H);
+
+    // 방 이름 워터마크
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText(meta.label, W / 2, H / 2 - 20);
+
+    // 벽 렌더링
+    ctx.fillStyle = '#263042';
+    for (const w of room.walls) {
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+      ctx.strokeStyle = '#3b4963';
+      ctx.strokeRect(w.x, w.y, w.w, w.h);
+    }
+
+    // 발판 렌더링
+    ctx.fillStyle = '#485874';
+    for (const plat of room.platforms) {
+      ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+      ctx.fillStyle = '#7389ae';
+      ctx.fillRect(plat.x, plat.y, plat.w, 4);
+      ctx.fillStyle = '#485874';
+    }
+
+    // 문 상태 표시 (미클리어 시 봉인 장벽, 클리어 시 방향 화살표)
+    const doorW = 140, doorH = 110;
+    const drawDoorMarker = (x, y, w, h, label) => {
+      if (!room.cleared) {
+        ctx.fillStyle = 'rgba(255, 77, 109, 0.35)';
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = '#ff4d6d';
+        ctx.strokeRect(x, y, w, h);
+      } else {
+        ctx.fillStyle = 'rgba(126, 231, 135, 0.14)';
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = '#7ee787';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x + w / 2, y + h / 2 + 5);
+      }
+    };
+
+    if (room.doors.left) drawDoorMarker(0, H - WALL - doorH, 16, doorH, '◀');
+    if (room.doors.right) drawDoorMarker(W - 16, H - WALL - doorH, 16, doorH, '▶');
+    if (room.doors.up) drawDoorMarker((W - doorW) / 2, 0, doorW, 16, '▲');
+    if (room.doors.down) drawDoorMarker((W - doorW) / 2, H - 16, doorW, 16, '▼');
+
+    // 함정(가시)
+    for (const hz of room.hazards) {
+      ctx.fillStyle = '#ff7b72';
+      const spikes = Math.floor(hz.w / 14);
+      for (let i = 0; i < spikes; i++) {
+        const sx = hz.x + i * 14;
+        ctx.beginPath();
+        ctx.moveTo(sx, hz.y + hz.h);
+        ctx.lineTo(sx + 7, hz.y);
+        ctx.lineTo(sx + 14, hz.y + hz.h);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // 히든방 영혼 구슬
+    if (room.type === RoomType.HIDDEN && !room.soulOrbCollected) {
+      ctx.beginPath();
+      ctx.arc(W / 2, H - WALL - 257, 18, 0, Math.PI * 2);
+      ctx.fillStyle = '#d2a8ff';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+
+    // 적 렌더링
+    for (const e of room.enemies) {
+      ctx.fillStyle = e.isBoss ? '#ff4d6d' : '#ffa657';
+      ctx.fillRect(e.x, e.y, e.w, e.h);
+      // HP 바
+      ctx.fillStyle = '#1f242d';
+      ctx.fillRect(e.x, e.y - 10, e.w, 5);
+      ctx.fillStyle = '#7ee787';
+      ctx.fillRect(e.x, e.y - 10, e.w * (e.hp / e.maxHp), 5);
+    }
+  }
+
+  drawPlayer() {
+    const p = this.player;
+    if (p.invuln > 0 && Math.floor(p.invuln * 16) % 2 === 0) return;
+
+    // 망토 & 기사 본체
+    ctx.fillStyle = '#2d3748';
+    ctx.fillRect(p.x + 2, p.y + 18, p.w - 4, p.h - 18);
+
+    // 하얀 가면(머리) & 뿔
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(p.x + 3, p.y + 6, p.w - 6, 16);
+    ctx.fillRect(p.x + 4, p.y, 5, 7);
+    ctx.fillRect(p.x + p.w - 9, p.y, 5, 7);
+
+    // 눈
+    ctx.fillStyle = '#090b10';
+    const eyeX = p.facing === 1 ? p.x + 15 : p.x + 7;
+    ctx.fillRect(eyeX, p.y + 11, 5, 6);
+
+    // 대못 베기 이펙트
+    if (p.attackTimer > 0) {
+      ctx.fillStyle = 'rgba(240, 246, 252, 0.85)';
+      const sx = p.facing === 1 ? p.x + p.w : p.x - 56;
+      ctx.beginPath();
+      ctx.ellipse(sx + 28, p.y + p.h / 2, 28, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 1.5초 집중(Focus) 이펙트 및 진행 게이지
+    if (p.isFocusing) {
+      const ratio = Math.min(1, p.focusTimer / p.focusRequired);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(p.x + p.w / 2, p.y + p.h / 2, 28 + Math.sin(ratio * 18) * 3, 0, Math.PI * 2 * ratio);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+
+      // 캐릭터 머리 위 진행 바
+      ctx.fillStyle = '#161b22';
+      ctx.fillRect(p.x - 10, p.y - 16, p.w + 20, 6);
+      ctx.fillStyle = '#79c0ff';
+      ctx.fillRect(p.x - 10, p.y - 16, (p.w + 20) * ratio, 6);
+    }
+  }
+
+  drawHUD() {
+    const p = this.player;
+    const room = this.currentRoom;
+    const meta = RoomMeta[room.type];
+
+    // 영혼 그릇 (좌상단)
+    ctx.beginPath();
+    ctx.arc(46, 44, 24, 0, Math.PI * 2);
+    ctx.fillStyle = '#161b22';
+    ctx.fill();
+    ctx.strokeStyle = '#8b949e';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const soulRatio = p.soul / p.maxSoul;
+    if (soulRatio > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(46, 44, 21, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = p.soul >= 33 ? '#f0f6fc' : '#6e7681';
+      ctx.fillRect(25, 65 - 42 * soulRatio, 42, 42 * soulRatio);
+      ctx.restore();
+    }
+
+    // 체력 가면(Masks)
+    for (let i = 0; i < p.maxMasks; i++) {
+      const mx = 86 + i * 28;
+      const my = 32;
+      ctx.fillStyle = i < p.masks ? '#f8fafc' : '#21262d';
+      ctx.strokeStyle = '#8b949e';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(mx + 10, my);
+      ctx.lineTo(mx + 20, my + 8);
+      ctx.lineTo(mx + 16, my + 22);
+      ctx.lineTo(mx + 4, my + 22);
+      ctx.lineTo(mx, my + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 현재 방 정보 및 출구 개수 표시
+    const exitCount = Object.keys(room.doors).length;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = meta.color;
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText(`현재 위치: ${meta.label} (연결된 길: ${exitCount}개)`, 86, 72);
+  }
+
+  drawMinimap() {
+    // 우상단 구석 미니맵 패널
+    const panelW = 166, panelH = 148;
+    const px = W - panelW - 14;
+    const py = 14;
+
+    ctx.fillStyle = 'rgba(13, 17, 26, 0.86)';
+    ctx.fillRect(px, py, panelW, panelH);
+    ctx.strokeStyle = '#3b4963';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(px, py, panelW, panelH);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#c9d1d9';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('MAP (미니맵)', px + 10, py + 16);
+
+    const cellW = 34, cellH = 24, gap = 14;
+    const startX = px + 18;
+    const startY = py + 26;
+
+    // 1. 연결 통로(선) 먼저 그리기
+    ctx.strokeStyle = '#6e7681';
+    ctx.lineWidth = 3;
+    for (const key in this.rooms) {
+      const r = this.rooms[key];
+      const cx = startX + r.gx * (cellW + gap) + cellW / 2;
+      const cy = startY + r.gy * (cellH + gap) + cellH / 2;
+
+      if (r.doors.right) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + cellW + gap, cy);
+        ctx.stroke();
+      }
+      if (r.doors.down) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx, cy + cellH + gap);
+        ctx.stroke();
+      }
+    }
+
+    // 2. 방 노드 그리기
+    for (const key in this.rooms) {
+      const r = this.rooms[key];
+      const rx = startX + r.gx * (cellW + gap);
+      const ry = startY + r.gy * (cellH + gap);
+      const isCurrent = (r === this.currentRoom);
+
+      if (isCurrent) {
+        ctx.fillStyle = '#ffffff';
+      } else if (r.visited) {
+        ctx.fillStyle = RoomMeta[r.type].color;
+      } else if (r.type === RoomType.BOSS) {
+        ctx.fillStyle = '#4c1d29';
+      } else {
+        ctx.fillStyle = '#1f2633';
+      }
+
+      ctx.fillRect(rx, ry, cellW, cellH);
+      ctx.strokeStyle = isCurrent ? '#79c0ff' : '#485874';
+      ctx.lineWidth = isCurrent ? 2 : 1;
+      ctx.strokeRect(rx, ry, cellW, cellH);
+
+      // 방 타입 이니셜 표기
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isCurrent ? '#090b10' : (r.visited ? '#090b10' : '#8b949e');
+      ctx.font = 'bold 10px sans-serif';
+      const tag = r.type === RoomType.START ? 'S'
+                : r.type === RoomType.BOSS ? 'BOSS'
+                : r.visited ? r.type[0] : '?';
+      ctx.fillText(tag, rx + cellW / 2, ry + 15);
+    }
+  }
+
+  drawPauseOverlay() {
+    ctx.fillStyle = 'rgba(9, 11, 16, 0.72)';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f0f6fc';
+    ctx.font = 'bold 38px sans-serif';
+    ctx.fillText('일시정지 (PAUSED)', W / 2, H / 2 - 15);
+
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '18px sans-serif';
+    ctx.fillText('ESC 또는 P 키를 눌러 계속 플레이', W / 2, H / 2 + 28);
+  }
+
+  drawResultOverlay() {
+    ctx.fillStyle = 'rgba(9, 11, 16, 0.82)';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = this.resultWin ? '#7ee787' : '#ff7b72';
+    ctx.font = 'bold 42px sans-serif';
+    ctx.fillText(this.resultWin ? '보스 격파! 왕국 정화 완료' : '가면이 모두 깨졌습니다', W / 2, H / 2 - 20);
+
+    ctx.fillStyle = '#c9d1d9';
+    ctx.font = '18px sans-serif';
+    ctx.fillText('ENTER / SPACE / 클릭 시 새로운 비선형 맵으로 재시작', W / 2, H / 2 + 30);
+  }
+}
+
+const game = new Game();
+let lastTime = performance.now();
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  game.update(dt);
+  game.draw();
+  requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

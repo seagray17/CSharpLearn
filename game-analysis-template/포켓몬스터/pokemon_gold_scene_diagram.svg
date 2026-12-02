@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 880" width="1160" height="880" font-family="'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif">
+  <defs>
+    <!-- Drop Shadow -->
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="2" dy="4" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+    <!-- Inheritance Hollow Triangle Marker -->
+    <marker id="inherit" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M 1 1 L 15 8 L 1 15 Z" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+    </marker>
+    <!-- Directed Association / Dependency Arrow -->
+    <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
+      <path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <!-- State Flow Arrow -->
+    <marker id="flow-arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 1 2 L 10 6 L 1 10 Z" fill="#0284c7"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1160" height="880" fill="#f8fafc"/>
+
+  <!-- Main Header -->
+  <rect x="24" y="20" width="1112" height="58" rx="10" fill="#1e293b" filter="url(#shadow)"/>
+  <text x="46" y="55" font-size="21" font-weight="bold" fill="#f8fafc">포켓몬스터 골드 — 씬(Scene) 상태 전이 및 클래스 다이어그램</text>
+  <text x="1114" y="54" font-size="13" fill="#94a3b8" text-anchor="end">State Pattern / Scene Architecture (Enter · Update · Exit)</text>
+
+  <!-- ===================================================================== -->
+  <!-- TOP SECTION: SCENE FLOW & PAUSE MECHANISM -->
+  <!-- ===================================================================== -->
+  <rect x="24" y="94" width="1112" height="176" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="44" y="122" font-size="15" font-weight="bold" fill="#0f172a">1. 게임 흐름(Flow) 및 플레이 중 일시정지(Pause) 구조</text>
+  <line x1="44" y1="132" x2="1116" y2="132" stroke="#e2e8f0" stroke-width="1"/>
+
+  <!-- Flow Nodes -->
+  <!-- Title -->
+  <rect x="64" y="156" width="170" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="149" y="180" font-size="14" font-weight="bold" fill="#92400e" text-anchor="middle">타이틀 (TitleScene)</text>
+  <text x="149" y="199" font-size="12" fill="#b45309" text-anchor="middle">포켓몬스터 골드 시작</text>
+
+  <!-- Play Container (Field + Battle) -->
+  <rect x="314" y="142" width="490" height="114" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8" stroke-dasharray="5,3"/>
+  <text x="330" y="162" font-size="12" font-weight="bold" fill="#0369a1">플레이 영역 (Play — 일시정지 가능 구간)</text>
+
+  <!-- Field -->
+  <rect x="334" y="172" width="185" height="68" rx="7" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+  <text x="426" y="195" font-size="13.5" font-weight="bold" fill="#166534" text-anchor="middle">필드 (FieldScene)</text>
+  <text x="426" y="213" font-size="11.5" fill="#15803d" text-anchor="middle">맵 탐색 · 숲 이동 (조우)</text>
+  <text x="426" y="229" font-size="11" fill="#166534" text-anchor="middle">일시정지(isPaused) 지원</text>
+
+  <!-- Battle -->
+  <rect x="594" y="172" width="190" height="68" rx="7" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+  <text x="689" y="195" font-size="13.5" font-weight="bold" fill="#991b1b" text-anchor="middle">전투 (BattleScene)</text>
+  <text x="689" y="213" font-size="11.5" fill="#b91c1c" text-anchor="middle">몬스터 처치 → 경험치바 상승</text>
+  <text x="689" y="229" font-size="11" fill="#991b1b" text-anchor="middle">연출 완료 후 보상 정산·전환</text>
+
+  <!-- Result (Honor) -->
+  <rect x="884" y="156" width="210" height="56" rx="8" fill="#f3e8ff" stroke="#7e22ce" stroke-width="2"/>
+  <text x="989" y="180" font-size="14" font-weight="bold" fill="#581c87" text-anchor="middle">결과 (HonorScene)</text>
+  <text x="989" y="199" font-size="12" fill="#6b21a8" text-anchor="middle">명예의 전당 등록 및 엔딩</text>
+
+  <!-- Flow Arrows -->
+  <!-- Title -> Field -->
+  <line x1="234" y1="184" x2="328" y2="195" stroke="#0284c7" stroke-width="2" marker-end="url(#flow-arrow)"/>
+  <text x="275" y="180" font-size="11" font-weight="bold" fill="#0369a1" text-anchor="middle">게임 시작</text>
+
+  <!-- Field <-> Battle -->
+  <line x1="519" y1="194" x2="588" y2="194" stroke="#0284c7" stroke-width="2" marker-end="url(#flow-arrow)"/>
+  <text x="556" y="187" font-size="10.5" font-weight="bold" fill="#0369a1" text-anchor="middle">숲 조우</text>
+  <line x1="594" y1="218" x2="525" y2="218" stroke="#0284c7" stroke-width="2" marker-end="url(#flow-arrow)"/>
+  <text x="556" y="233" font-size="10.5" font-weight="bold" fill="#0369a1" text-anchor="middle">전투 종료</text>
+
+  <!-- Play -> Honor -->
+  <line x1="804" y1="184" x2="878" y2="184" stroke="#0284c7" stroke-width="2" marker-end="url(#flow-arrow)"/>
+  <text x="844" y="176" font-size="11" font-weight="bold" fill="#0369a1" text-anchor="middle">챔피언 등극</text>
+
+  <!-- ===================================================================== -->
+  <!-- MIDDLE SECTION: UML CLASS DIAGRAM -->
+  <!-- ===================================================================== -->
+  <rect x="24" y="286" width="1112" height="476" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="44" y="314" font-size="15" font-weight="bold" fill="#0f172a">2. UML 클래스 다이어그램 (Scene 추상 클래스 및 구현체)</text>
+  <line x1="44" y1="324" x2="1116" y2="324" stroke="#e2e8f0" stroke-width="1"/>
+
+  <!-- SceneManager Class (Left) -->
+  <g filter="url(#shadow)">
+    <rect x="48" y="348" width="250" height="162" rx="6" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+    <rect x="48" y="348" width="250" height="42" rx="6" fill="#334155"/>
+    <rect x="48" y="380" width="250" height="10" fill="#334155"/>
+    <text x="173" y="365" font-size="11" fill="#cbd5e1" text-anchor="middle">&lt;&lt;Controller&gt;&gt;</text>
+    <text x="173" y="382" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">SceneManager</text>
+    <line x1="48" y1="390" x2="298" y2="390" stroke="#334155" stroke-width="1.5"/>
+    <text x="60" y="410" font-size="12" fill="#1e293b">- currentScene : Scene</text>
+    <text x="60" y="428" font-size="12" fill="#1e293b">- isPaused : bool</text>
+    <line x1="48" y1="438" x2="298" y2="438" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="60" y="458" font-size="12" fill="#0f172a">+ ChangeScene(next : Scene) : void</text>
+    <text x="60" y="476" font-size="12" fill="#0f172a">+ Update() : void</text>
+    <text x="60" y="494" font-size="12" font-weight="bold" fill="#0369a1">+ TogglePause() : void</text>
+  </g>
+
+  <!-- Abstract Class: Scene (Top Center-Right) -->
+  <g filter="url(#shadow)">
+    <rect x="490" y="344" width="280" height="168" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+    <rect x="490" y="344" width="280" height="44" rx="6" fill="#0f172a"/>
+    <rect x="490" y="378" width="280" height="10" fill="#0f172a"/>
+    <text x="630" y="361" font-size="11" font-style="italic" fill="#94a3b8" text-anchor="middle">&lt;&lt;abstract&gt;&gt;</text>
+    <text x="630" y="379" font-size="15" font-weight="bold" font-style="italic" fill="#ffffff" text-anchor="middle">Scene</text>
+    <line x1="490" y1="388" x2="770" y2="388" stroke="#0f172a" stroke-width="1.5"/>
+    <text x="504" y="408" font-size="12" fill="#1e293b"># sceneName : string</text>
+    <text x="504" y="426" font-size="12" fill="#1e293b"># isPaused : bool</text>
+    <line x1="490" y1="436" x2="770" y2="436" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="504" y="456" font-size="12.5" font-style="italic" fill="#0f172a">+ Enter() : void</text>
+    <text x="504" y="476" font-size="12.5" font-style="italic" fill="#0f172a">+ Update() : void</text>
+    <text x="504" y="496" font-size="12.5" font-style="italic" fill="#0f172a">+ Exit() : void</text>
+  </g>
+
+  <!-- Association Line: SceneManager -> Scene -->
+  <line x1="298" y1="426" x2="484" y2="426" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="394" y="418" font-size="11.5" font-weight="bold" fill="#334155" text-anchor="middle">manages (currentScene)</text>
+  <text x="312" y="442" font-size="11" fill="#64748b">1</text>
+  <text x="472" y="442" font-size="11" fill="#64748b">1</text>
+
+  <!-- Inheritance Tree Lines -->
+  <!-- Main vertical stem down from Scene -->
+  <line x1="630" y1="530" x2="630" y2="514" stroke="#334155" stroke-width="1.8" marker-end="url(#inherit)"/>
+  <line x1="630" y1="530" x2="630" y2="546" stroke="#334155" stroke-width="1.8"/>
+  <!-- Horizontal bus line -->
+  <line x1="170" y1="546" x2="1002" y2="546" stroke="#334155" stroke-width="1.8"/>
+  <!-- Vertical drops to 4 subclasses -->
+  <line x1="170" y1="546" x2="170" y2="568" stroke="#334155" stroke-width="1.8"/>
+  <line x1="442" y1="546" x2="442" y2="568" stroke="#334155" stroke-width="1.8"/>
+  <line x1="722" y1="546" x2="722" y2="568" stroke="#334155" stroke-width="1.8"/>
+  <line x1="1002" y1="546" x2="1002" y2="568" stroke="#334155" stroke-width="1.8"/>
+
+  <!-- Subclass 1: TitleScene -->
+  <g filter="url(#shadow)">
+    <rect x="48" y="568" width="244" height="174" rx="6" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+    <rect x="48" y="568" width="244" height="34" rx="6" fill="#d97706"/>
+    <rect x="48" y="592" width="244" height="10" fill="#d97706"/>
+    <text x="170" y="590" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">TitleScene</text>
+    <text x="60" y="620" font-size="11.5" fill="#1e293b">- titleLogo : Sprite</text>
+    <text x="60" y="637" font-size="11.5" fill="#1e293b">- pressStartPrompt : UI</text>
+    <line x1="48" y1="646" x2="292" y2="646" stroke="#fde68a" stroke-width="1.2"/>
+    <text x="60" y="665" font-size="11.5" fill="#0f172a">+ Enter() : void</text>
+    <text x="60" y="683" font-size="11.5" fill="#0f172a">+ Update() : void</text>
+    <text x="60" y="701" font-size="11.5" fill="#0f172a">+ Exit() : void</text>
+    <text x="60" y="721" font-size="11.5" fill="#b45309">+ StartGame() : void</text>
+  </g>
+
+  <!-- Subclass 2: FieldScene -->
+  <g filter="url(#shadow)">
+    <rect x="314" y="568" width="256" height="174" rx="6" fill="#ffffff" stroke="#16a34a" stroke-width="1.8"/>
+    <rect x="314" y="568" width="256" height="34" rx="6" fill="#16a34a"/>
+    <rect x="314" y="592" width="256" height="10" fill="#16a34a"/>
+    <text x="442" y="590" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">FieldScene</text>
+    <text x="326" y="620" font-size="11.5" fill="#1e293b">- playerPos : Vector2</text>
+    <text x="326" y="637" font-size="11.5" fill="#1e293b">- encounterRate : float</text>
+    <line x1="314" y1="646" x2="570" y2="646" stroke="#bbf7d0" stroke-width="1.2"/>
+    <text x="326" y="665" font-size="11.5" fill="#0f172a">+ Enter() : void</text>
+    <text x="326" y="683" font-size="11.5" fill="#0f172a">+ Update() : void</text>
+    <text x="326" y="701" font-size="11.5" fill="#0f172a">+ Exit() : void</text>
+    <text x="326" y="719" font-size="11.5" fill="#15803d">+ CheckForestEncounter() : void</text>
+    <text x="326" y="735" font-size="11.5" fill="#15803d">+ PauseMenu() : void</text>
+  </g>
+
+  <!-- Subclass 3: BattleScene -->
+  <g filter="url(#shadow)">
+    <rect x="592" y="568" width="260" height="174" rx="6" fill="#ffffff" stroke="#dc2626" stroke-width="1.8"/>
+    <rect x="592" y="568" width="260" height="34" rx="6" fill="#dc2626"/>
+    <rect x="592" y="592" width="260" height="10" fill="#dc2626"/>
+    <text x="722" y="590" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">BattleScene</text>
+    <text x="604" y="620" font-size="11.5" fill="#1e293b">- myPokemon : Pokemon</text>
+    <text x="604" y="637" font-size="11.5" fill="#1e293b">- battleState : BattlePhase</text>
+    <line x1="592" y1="646" x2="852" y2="646" stroke="#fecaca" stroke-width="1.2"/>
+    <text x="604" y="665" font-size="11.5" fill="#0f172a">+ Enter() : void</text>
+    <text x="604" y="683" font-size="11.5" fill="#0f172a">+ Update() : void</text>
+    <text x="604" y="701" font-size="11.5" fill="#0f172a">+ Exit() : void</text>
+    <text x="604" y="719" font-size="11.5" fill="#b91c1c">+ GainExpAndAnimateBar() : void</text>
+    <text x="604" y="735" font-size="11.5" fill="#b91c1c">+ OnRewardComplete() : void</text>
+  </g>
+
+  <!-- Subclass 4: HonorScene -->
+  <g filter="url(#shadow)">
+    <rect x="874" y="568" width="242" height="174" rx="6" fill="#ffffff" stroke="#7e22ce" stroke-width="1.8"/>
+    <rect x="874" y="568" width="242" height="34" rx="6" fill="#7e22ce"/>
+    <rect x="874" y="592" width="242" height="10" fill="#7e22ce"/>
+    <text x="995" y="590" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">HonorScene</text>
+    <text x="886" y="620" font-size="11.5" fill="#1e293b">- championParty : List&lt;Pokemon&gt;</text>
+    <text x="886" y="637" font-size="11.5" fill="#1e293b">- clearTime : TimeSpan</text>
+    <line x1="874" y1="646" x2="1116" y2="646" stroke="#e9d5ff" stroke-width="1.2"/>
+    <text x="886" y="665" font-size="11.5" fill="#0f172a">+ Enter() : void</text>
+    <text x="886" y="683" font-size="11.5" fill="#0f172a">+ Update() : void</text>
+    <text x="886" y="701" font-size="11.5" fill="#0f172a">+ Exit() : void</text>
+    <text x="886" y="721" font-size="11.5" fill="#6b21a8">+ RecordHallOfFame() : void</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM SECTION: DESIGN RATIONALE NOTE -->
+  <!-- ===================================================================== -->
+  <rect x="24" y="776" width="1112" height="84" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="44" y="802" font-size="13.5" font-weight="bold" fill="#1e3a8a">💡 핵심 설계 의도: 필드(FieldScene)와 전투(BattleScene) 분리 및 전환 타이밍 제어</text>
+  <text x="44" y="824" font-size="12.5" fill="#1e40af">• 화면 분리 이유: 맵 탐색 로직과 턴제 전투·UI 렌더링의 책임을 분리하고, 몬스터 처치 직후 즉시 화면을 닫지 않기 위함입니다.</text>
+  <text x="44" y="844" font-size="12.5" fill="#1e40af">• 보상 연출 보장: BattleScene 내부에서 경험치바 상승(GainExpAndAnimateBar)과 보상 확인(OnRewardComplete)이 끝난 뒤 Exit() → FieldScene.Enter()를 호출합니다.</text>
+</svg>
