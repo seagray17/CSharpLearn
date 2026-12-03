@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>원소 충돌 액션 RPG - 적 군단 상호 연쇄 충돌 에디션</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #0d1117;
+    color: #e6edf3;
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  #game-wrapper {
+    position: relative;
+    border: 3px solid #30363d;
+    border-radius: 12px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75);
+    background: #161b22;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    background: #131820;
+  }
+  #hud {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+  }
+  .panel {
+    background: rgba(13, 17, 23, 0.85);
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 10px 14px;
+    backdrop-filter: blur(4px);
+  }
+  .bar-bg {
+    width: 190px;
+    height: 14px;
+    background: #21262d;
+    border-radius: 7px;
+    overflow: hidden;
+    margin-top: 4px;
+    border: 1px solid #30363d;
+  }
+  .bar-fill {
+    height: 100%;
+    transition: width 0.1s ease-out;
+  }
+  #hp-fill { background: linear-gradient(90deg, #da3633, #f85149); width: 100%; }
+  #dash-fill { background: linear-gradient(90deg, #1f6feb, #58a6ff); width: 100%; }
+  .stat-row { font-size: 13px; margin-top: 5px; color: #c9d1d9; }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: bold;
+    margin-right: 4px;
+    margin-top: 4px;
+  }
+  .btn-group {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+    margin-top: 8px;
+    pointer-events: auto;
+  }
+  .hud-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: bold;
+    border-radius: 6px;
+    border: 1px solid #58a6ff;
+    background: rgba(31, 111, 235, 0.25);
+    color: #79c0ff;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .hud-btn.active {
+    background: #1f6feb;
+    color: #ffffff;
+    box-shadow: 0 0 10px rgba(88, 166, 255, 0.5);
+  }
+  .hud-btn.shape-btn {
+    border-color: #d2a8ff;
+    background: rgba(163, 113, 247, 0.25);
+    color: #d2a8ff;
+  }
+  .hud-btn.shape-btn:hover {
+    background: #8957e5;
+    color: #fff;
+  }
+  .hud-btn.spawn-btn {
+    border-color: #f85149;
+    background: rgba(248, 81, 73, 0.25);
+    color: #ff7b72;
+  }
+  .hud-btn.spawn-btn:hover {
+    background: #da3633;
+    color: #fff;
+  }
+  #legend {
+    width: 1000px;
+    margin-top: 10px;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(13, 17, 23, 0.88);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    z-index: 10;
+  }
+  #overlay.hidden { display: none; }
+  #overlay h1 { font-size: 30px; margin-bottom: 12px; color: #58a6ff; }
+  #overlay p { font-size: 15px; color: #8b949e; max-width: 650px; line-height: 1.6; margin-bottom: 20px; }
+  button.start-btn {
+    background: #238636;
+    color: #fff;
+    border: none;
+    padding: 12px 28px;
+    font-size: 16px;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: transform 0.1s, background 0.15s;
+  }
+  button.start-btn:hover { background: #2ea043; transform: scale(1.04); }
+</style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <canvas id="gameCanvas" width="1000" height="620"></canvas>
+
+  <div id="hud">
+    <div class="panel">
+      <div style="font-weight:bold; font-size:14px;">모험가 기체: <span id="shape-name" style="color:#79c0ff;">전투기 쐐기형 (5각)</span></div>
+      <div class="stat-row">체력 (HP): <span id="hp-text">120 / 120</span></div>
+      <div class="bar-bg"><div id="hp-fill" class="bar-fill"></div></div>
+      <div class="stat-row">돌진 게이지 (Shift):</div>
+      <div class="bar-bg" style="height:8px;"><div id="dash-fill" class="bar-fill"></div></div>
+      <div class="stat-row">
+        생존 적 군단: <b id="enemy-count-text" style="color:#ff7b72;">6기</b> |
+        보석: <b id="gem-text" style="color:#79c0ff;">0 / 3</b> |
+        연쇄 충돌: <b id="combo-text" style="color:#ffa657;">0x</b>
+      </div>
+      <div id="status-badges"></div>
+    </div>
+
+    <div class="panel" style="text-align:right;">
+      <div style="font-weight:bold; font-size:14px; color:#ff7b72;">적 군단 상호 연쇄 충돌 강화 에디션</div>
+      <div class="stat-row">이동: <b>WASD / 방향키</b> | 베기: <b>Space / 클릭</b> | 돌진: <b>Shift</b></div>
+      <div class="stat-row" style="color:#7ee787;">적들끼리 부딪히면 <b>속도 비례 대데미지 + 사방으로 튕겨 나감!</b></div>
+      <div class="btn-group">
+        <button id="spawn-enemy" class="hud-btn spawn-btn">적 소환 (+3기)</button>
+        <button id="switch-shape" class="hud-btn shape-btn">모양 변신 (Q키)</button>
+        <button id="toggle-hitbox" class="hud-btn active">SAT & MTV: ON (H키)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="overlay">
+    <h1 id="overlay-title">원소 충돌 액션 RPG: 적 군단 상호 연쇄 충돌</h1>
+    <p id="overlay-desc">
+      적들이 서로를 밀어내고 충돌하며 스스로 체력을 깎는 <b>적 간 상호 물리 충돌(Enemy-to-Enemy SAT Physics)</b>이 대폭 강화되었습니다!<br>
+      플레이어가 적을 날려 다른 적과 부딪히게 만들거나, 폭발 배럴 및 별(★) 범퍼로 적 군단을 서로 충돌시켜 연쇄 폭발을 일으키세요.<br>
+      <b>[Q] 키</b>로 기체 모양을 실시간 변경하고, <b>[적 소환] 버튼</b>으로 대규모 난전을 벌여보세요!
+    </p>
+    <button id="start-btn" class="start-btn">전투 시작</button>
+  </div>
+</div>
+
+<div id="legend">
+  <div class="legend-item"><span class="dot" style="background:#2ea043;"></span>치유의 샘 (6각 방패형)</div>
+  <div class="legend-item"><span class="dot" style="background:#da3633;"></span>용암 지대 (부등변 사다리꼴)</div>
+  <div class="legend-item"><span class="dot" style="background:#58a6ff;"></span>빙판 영역 (기울어진 평행사변형)</div>
+  <div class="legend-item"><span class="dot" style="background:#8957e5;"></span>독성 늪지 (비대칭 5각 다각형)</div>
+  <div class="legend-item"><span class="dot" style="background:#d29922;"></span>분노의 제단 (길쭉한 마름모)</div>
+  <div class="legend-item"><span class="dot" style="background:#3fb950; border:1px solid #fff;"></span>수호 결계 (정삼각형 결계)</div>
+  <div class="legend-item"><span class="dot" style="background:#f778ba;"></span>탄성 범퍼 (톱니 별형 ★ SAT)</div>
+  <div class="legend-item"><span class="dot" style="background:#39d353;"></span>차원 포탈 (연결된 2중 쐐기형)</div>
+  <div class="legend-item"><span class="dot" style="background:#f0883e;"></span>폭발 배럴 (7각형 드럼통)</div>
+  <div class="legend-item"><span class="dot" style="background:#a371f7;"></span>중력 소용돌이 (회전 십자가 +)</div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const overlay = document.getElementById('overlay');
+const overlayTitle = document.getElementById('overlay-title');
+const overlayDesc = document.getElementById('overlay-desc');
+const startBtn = document.getElementById('start-btn');
+const toggleHitboxBtn = document.getElementById('toggle-hitbox');
+const switchShapeBtn = document.getElementById('switch-shape');
+const spawnEnemyBtn = document.getElementById('spawn-enemy');
+const shapeNameEl = document.getElementById('shape-name');
+
+let showHitboxes = true;
+function toggleHitboxVisibility() {
+  showHitboxes = !showHitboxes;
+  toggleHitboxBtn.textContent = `SAT & MTV: ${showHitboxes ? 'ON' : 'OFF'} (H키)`;
+  toggleHitboxBtn.classList.toggle('active', showHitboxes);
+}
+toggleHitboxBtn.addEventListener('click', toggleHitboxVisibility);
+
+let gameState = 'menu';
+let keys = {};
+let shakeTime = 0;
+let shakeIntensity = 0;
+let hitStop = 0;
+let satContacts = [];
+
+// ============================================================================
+// 기하학 변환 및 SAT (분리축 정리) 다중 볼록 다각형 충돌 엔진
+// ============================================================================
+function transformLocalPoints(localPoints, cx, cy, angle, scale = 1) {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return localPoints.map(p => ({
+    x: cx + (p.x * cos - p.y * sin) * scale,
+    y: cy + (p.x * sin + p.y * cos) * scale
+  }));
+}
+
+function createRegularPolygonVertices(cx, cy, radius, sides, angleOffset = 0) {
+  const verts = [];
+  for (let i = 0; i < sides; i++) {
+    const theta = angleOffset + (i * 2 * Math.PI) / sides;
+    verts.push({
+      x: cx + Math.cos(theta) * radius,
+      y: cy + Math.sin(theta) * radius
+    });
+  }
+  return verts;
+}
+
+function createCrossConvexParts(cx, cy, armLen, armThick, angle) {
+  const barH = [
+    { x: -armLen, y: -armThick },
+    { x:  armLen, y: -armThick },
+    { x:  armLen, y:  armThick },
+    { x: -armLen, y:  armThick }
+  ];
+  const barV = [
+    { x: -armThick, y: -armLen },
+    { x:  armThick, y: -armLen },
+    { x:  armThick, y:  armLen },
+    { x: -armThick, y:  armLen }
+  ];
+  return [
+    transformLocalPoints(barH, cx, cy, angle),
+    transformLocalPoints(barV, cx, cy, angle)
+  ];
+}
+
+function createStarConvexParts(cx, cy, outerR, innerR, points, angle) {
+  const parts = [];
+  const step = (Math.PI * 2) / points;
+  for (let i = 0; i < points; i++) {
+    const aMid = angle + i * step;
+    const aLeft = aMid - step * 0.5;
+    const aRight = aMid + step * 0.5;
+    parts.push([
+      { x: cx, y: cy },
+      { x: cx + Math.cos(aLeft) * innerR, y: cy + Math.sin(aLeft) * innerR },
+      { x: cx + Math.cos(aMid) * outerR, y: cy + Math.sin(aMid) * outerR },
+      { x: cx + Math.cos(aRight) * innerR, y: cy + Math.sin(aRight) * innerR }
+    ]);
+  }
+  return parts;
+}
+
+function createStarOutline(cx, cy, outerR, innerR, points, angle) {
+  const verts = [];
+  const step = Math.PI / points;
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = angle + i * step;
+    verts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+  }
+  return verts;
+}
+
+function createCrossOutline(cx, cy, L, T, angle) {
+  const local = [
+    { x: -T, y: -L }, { x:  T, y: -L }, { x:  T, y: -T },
+    { x:  L, y: -T }, { x:  L, y:  T }, { x:  T, y:  T },
+    { x:  T, y:  L }, { x: -T, y:  L }, { x: -T, y:  T },
+    { x: -L, y:  T }, { x: -L, y: -T }, { x: -T, y: -T }
+  ];
+  return transformLocalPoints(local, cx, cy, angle);
+}
+
+function getPolygonCenter(verts) {
+  let sx = 0, sy = 0;
+  for (let i = 0; i < verts.length; i++) {
+    sx += verts[i].x;
+    sy += verts[i].y;
+  }
+  return { x: sx / verts.length, y: sy / verts.length };
+}
+
+function getEdgeNormals(verts) {
+  const axes = [];
+  const len = verts.length;
+  for (let i = 0; i < len; i++) {
+    const p1 = verts[i];
+    const p2 = verts[(i + 1) % len];
+    const edgeX = p2.x - p1.x;
+    const edgeY = p2.y - p1.y;
+    const mag = Math.hypot(edgeX, edgeY);
+    if (mag > 1e-6) {
+      axes.push({ x: -edgeY / mag, y: edgeX / mag });
+    }
+  }
+  return axes;
+}
+
+function projectPolygonOntoAxis(verts, axis) {
+  let min = verts[0].x * axis.x + verts[0].y * axis.y;
+  let max = min;
+  for (let i = 1; i < verts.length; i++) {
+    const proj = verts[i].x * axis.x + verts[i].y * axis.y;
+    if (proj < min) min = proj;
+    if (proj > max) max = proj;
+  }
+  return { min, max };
+}
+
+function satSingleConvexIntersect(vertsA, vertsB) {
+  let minOverlap = Infinity;
+  let smallestAxis = null;
+
+  const axes = getEdgeNormals(vertsA).concat(getEdgeNormals(vertsB));
+
+  for (let i = 0; i < axes.length; i++) {
+    const axis = axes[i];
+    const projA = projectPolygonOntoAxis(vertsA, axis);
+    const projB = projectPolygonOntoAxis(vertsB, axis);
+
+    if (projA.max < projB.min || projB.max < projA.min) {
+      return { collided: false, overlap: 0, normal: { x: 0, y: 0 } };
+    }
+
+    const overlap = Math.min(projA.max, projB.max) - Math.max(projA.min, projB.min);
+    if (overlap < minOverlap) {
+      minOverlap = overlap;
+      smallestAxis = axis;
+    }
+  }
+
+  const centerA = getPolygonCenter(vertsA);
+  const centerB = getPolygonCenter(vertsB);
+  const dirX = centerA.x - centerB.x;
+  const dirY = centerA.y - centerB.y;
+  if (dirX * smallestAxis.x + dirY * smallestAxis.y < 0) {
+    smallestAxis = { x: -smallestAxis.x, y: -smallestAxis.y };
+  }
+
+  return { collided: true, overlap: minOverlap, normal: smallestAxis };
+}
+
+function satMultiConvexIntersect(partsA, partsB) {
+  let bestResult = { collided: false, overlap: 0, normal: { x: 0, y: 0 }, hitPartA: null, hitPartB: null };
+
+  for (let i = 0; i < partsA.length; i++) {
+    for (let j = 0; j < partsB.length; j++) {
+      const res = satSingleConvexIntersect(partsA[i], partsB[j]);
+      if (res.collided && res.overlap > bestResult.overlap) {
+        bestResult = {
+          collided: true,
+          overlap: res.overlap,
+          normal: res.normal,
+          hitPartA: partsA[i],
+          hitPartB: partsB[j]
+        };
+      }
+    }
+  }
+  return bestResult;
+}
+
+function recordSatContact(satRes, color = '#ffe600') {
+  if (!satRes.collided || satRes.overlap <= 0.1 || !satRes.hitPartA || !satRes.hitPartB) return;
+  const cA = getPolygonCenter(satRes.hitPartA);
+  const cB = getPolygonCenter(satRes.hitPartB);
+  satContacts.push({
+    x: (cA.x + cB.x) * 0.5,
+    y: (cA.y + cB.y) * 0.5,
+    nx: satRes.normal.x,
+    ny: satRes.normal.y,
+    overlap: satRes.overlap,
+    color,
+    life: 0.24
+  });
+}
+
+// ============================================================================
+// 웹 오디오 효과음
+// ============================================================================
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  const now = audioCtx.currentTime;
+
+  if (type === 'hit') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.exponentialRampToValueAtTime(55, now + 0.12);
+    gain.gain.setValueAtTime(0.25, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+    osc.start(now); osc.stop(now + 0.12);
+  } else if (type === 'bounce') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(260, now);
+    osc.frequency.exponentialRampToValueAtTime(620, now + 0.18);
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+    osc.start(now); osc.stop(now + 0.18);
+  } else if (type === 'explosion') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(110, now);
+    osc.frequency.exponentialRampToValueAtTime(28, now + 0.35);
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+    osc.start(now); osc.stop(now + 0.35);
+  } else if (type === 'portal') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(400, now);
+    osc.frequency.exponentialRampToValueAtTime(900, now + 0.2);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+    osc.start(now); osc.stop(now + 0.2);
+  } else if (type === 'enemy_crash') {
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(320, now);
+    osc.frequency.exponentialRampToValueAtTime(120, now + 0.15);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+    osc.start(now); osc.stop(now + 0.15);
+  }
+}
+
+function triggerShake(duration, intensity) {
+  shakeTime = Math.max(shakeTime, duration);
+  shakeIntensity = Math.max(shakeIntensity, intensity);
+}
+
+// ============================================================================
+// 10가지 기하학 지형
+// ============================================================================
+const zones = [
+  {
+    id: 'heal', kind: 'custom', cx: 105, cy: 145, angle: 0.05, spin: 0,
+    local: [{ x: -52, y: -48 }, { x: 42, y: -48 }, { x: 64, y: 0 }, { x: 42, y: 48 }, { x: -52, y: 48 }, { x: -62, y: 0 }],
+    color: 'rgba(46, 160, 67, 0.28)', border: '#2ea043', label: '치유의 샘 (방패6각)'
+  },
+  {
+    id: 'lava1', kind: 'custom', cx: 315, cy: 170, angle: -0.15, spin: 0,
+    local: [{ x: -45, y: -48 }, { x: 55, y: -48 }, { x: 75, y: 48 }, { x: -65, y: 48 }],
+    color: 'rgba(218, 54, 51, 0.34)', border: '#da3633', label: '용암 (사다리꼴)'
+  },
+  {
+    id: 'lava2', kind: 'custom', cx: 700, cy: 440, angle: 0.2, spin: 0,
+    local: [{ x: -65, y: -40 }, { x: 35, y: -55 }, { x: 78, y: 5 }, { x: 40, y: 55 }, { x: -58, y: 42 }],
+    color: 'rgba(218, 54, 51, 0.34)', border: '#da3633', label: '용암 (비대칭5각)'
+  },
+  {
+    id: 'ice', kind: 'custom', cx: 500, cy: 317, angle: -0.05, spin: 0,
+    local: [{ x: -85, y: -68 }, { x: 115, y: -68 }, { x: 85, y: 68 }, { x: -115, y: 68 }],
+    color: 'rgba(88, 166, 255, 0.24)', border: '#58a6ff', label: '빙판 (평행사변형)'
+  },
+  {
+    id: 'poison', kind: 'custom', cx: 215, cy: 455, angle: 0.1, spin: 0,
+    local: [{ x: -70, y: -35 }, { x: 0, y: -68 }, { x: 72, y: -28 }, { x: 64, y: 45 }, { x: -15, y: 65 }, { x: -76, y: 30 }],
+    color: 'rgba(137, 87, 229, 0.28)', border: '#8957e5', label: '독성 늪지 (불규칙6각)'
+  },
+  {
+    id: 'rage', kind: 'custom', cx: 730, cy: 160, angle: -0.25, spin: 0,
+    local: [{ x: 0, y: -66 }, { x: 58, y: -8 }, { x: 0, y: 66 }, { x: -58, y: -8 }],
+    color: 'rgba(210, 153, 34, 0.30)', border: '#d29922', label: '분노 제단 (연꼴)'
+  },
+  {
+    id: 'shield', kind: 'regular', cx: 500, cy: 122, r: 64, sides: 3, angle: -Math.PI / 2, spin: 0,
+    color: 'rgba(63, 185, 80, 0.22)', border: '#3fb950', label: '수호 결계 (삼각형)'
+  },
+  {
+    id: 'vortex', kind: 'cross', cx: 500, cy: 495, armLen: 72, armThick: 26, angle: 0, spin: 0.7,
+    color: 'rgba(163, 113, 247, 0.28)', border: '#a371f7', label: '소용돌이 (+)'
+  },
+  {
+    id: 'trampoline1', kind: 'star', cx: 345, cy: 315, outerR: 34, innerR: 15, points: 5, angle: 0, spin: 1.8,
+    color: 'rgba(247, 120, 186, 0.45)', border: '#f778ba', label: '범퍼 ★'
+  },
+  {
+    id: 'trampoline2', kind: 'star', cx: 655, cy: 315, outerR: 34, innerR: 15, points: 5, angle: 0.4, spin: -1.8,
+    color: 'rgba(247, 120, 186, 0.45)', border: '#f778ba', label: '범퍼 ★'
+  },
+  {
+    id: 'portalA', kind: 'arrow', cx: 85, cy: 540, r: 32, angle: -0.7, spin: 1.2,
+    color: 'rgba(57, 211, 83, 0.38)', border: '#39d353', label: '포탈 A', target: { x: 910, y: 110 }
+  },
+  {
+    id: 'portalB', kind: 'arrow', cx: 910, cy: 110, r: 32, angle: 2.4, spin: -1.2,
+    color: 'rgba(57, 211, 83, 0.38)', border: '#39d353', label: '포탈 B', target: { x: 85, y: 540 }
+  }
+];
+
+function createArrowConvexParts(cx, cy, r, angle) {
+  const nose = { x: r, y: 0 };
+  const center = { x: -r * 0.25, y: 0 };
+  const topWing = { x: -r * 0.95, y: -r * 0.85 };
+  const botWing = { x: -r * 0.95, y: r * 0.85 };
+  return [
+    transformLocalPoints([nose, topWing, center], cx, cy, angle),
+    transformLocalPoints([nose, center, botWing], cx, cy, angle)
+  ];
+}
+
+function getZoneConvexParts(z) {
+  if (z.kind === 'custom') return [transformLocalPoints(z.local, z.cx, z.cy, z.angle)];
+  if (z.kind === 'regular') return [createRegularPolygonVertices(z.cx, z.cy, z.r, z.sides, z.angle)];
+  if (z.kind === 'cross') return createCrossConvexParts(z.cx, z.cy, z.armLen, z.armThick, z.angle);
+  if (z.kind === 'star') return createStarConvexParts(z.cx, z.cy, z.outerR, z.innerR, z.points, z.angle);
+  if (z.kind === 'arrow') return createArrowConvexParts(z.cx, z.cy, z.r, z.angle);
+  return [];
+}
+
+function getZoneVisualOutline(z) {
+  if (z.kind === 'custom') return transformLocalPoints(z.local, z.cx, z.cy, z.angle);
+  if (z.kind === 'regular') return createRegularPolygonVertices(z.cx, z.cy, z.r, z.sides, z.angle);
+  if (z.kind === 'cross') return createCrossOutline(z.cx, z.cy, z.armLen, z.armThick, z.angle);
+  if (z.kind === 'star') return createStarOutline(z.cx, z.cy, z.outerR, z.innerR, z.points, z.angle);
+  if (z.kind === 'arrow') {
+    return transformLocalPoints([
+      { x: z.r, y: 0 }, { x: -z.r * 0.95, y: -z.r * 0.85 },
+      { x: -z.r * 0.25, y: 0 }, { x: -z.r * 0.95, y: z.r * 0.85 }
+    ], z.cx, z.cy, z.angle);
+  }
+  return [];
+}
+
+// ============================================================================
+// 플레이어 모양 프리셋 (Q키 변신)
+// ============================================================================
+const playerPresets = [
+  {
+    name: '전투기 쐐기형 (5각)',
+    getParts: (x, y, ang) => [transformLocalPoints([{ x: 24, y: 0 }, { x: 4, y: -15 }, { x: -18, y: -11 }, { x: -18, y: 11 }, { x: 4, y: 15 }], x, y, ang)],
+    getOutline: (x, y, ang) => transformLocalPoints([{ x: 24, y: 0 }, { x: 4, y: -15 }, { x: -18, y: -11 }, { x: -18, y: 11 }, { x: 4, y: 15 }], x, y, ang)
+  },
+  {
+    name: '쌍날 화살촉 (오목 4각)',
+    getParts: (x, y, ang) => createArrowConvexParts(x, y, 22, ang),
+    getOutline: (x, y, ang) => transformLocalPoints([{ x: 22, y: 0 }, { x: -20, y: -18 }, { x: -6, y: 0 }, { x: -20, y: 18 }], x, y, ang)
+  },
+  {
+    name: '회전 십자가 배틀십 (+)',
+    getParts: (x, y, ang) => createCrossConvexParts(x, y, 22, 8, ang),
+    getOutline: (x, y, ang) => createCrossOutline(x, y, 22, 8, ang)
+  },
+  {
+    name: '예리한 삼각 창 (3각)',
+    getParts: (x, y, ang) => [transformLocalPoints([{ x: 26, y: 0 }, { x: -18, y: -17 }, { x: -18, y: 17 }], x, y, ang)],
+    getOutline: (x, y, ang) => transformLocalPoints([{ x: 26, y: 0 }, { x: -18, y: -17 }, { x: -18, y: 17 }], x, y, ang)
+  },
+  {
+    name: '스타 쉴드 (5각 별 ★)',
+    getParts: (x, y, ang) => createStarConvexParts(x, y, 23, 10, 5, ang),
+    getOutline: (x, y, ang) => createStarOutline(x, y, 23, 10, 5, ang)
+  }
+];
+
+let currentPresetIdx = 0;
+function cyclePlayerShape() {
+  currentPresetIdx = (currentPresetIdx + 1) % playerPresets.length;
+  shapeNameEl.textContent = playerPresets[currentPresetIdx].name;
+  if (player) {
+    spawnParticles(player.x, player.y, '#79c0ff', 14, 1.2);
+    addFloatingText(player.x, player.y - 24, `변신: ${playerPresets[currentPresetIdx].name}`, '#79c0ff', 14);
+  }
+}
+switchShapeBtn.addEventListener('click', cyclePlayerShape);
+
+function getPlayerConvexParts() {
+  const angle = Math.atan2(player.facing.y, player.facing.x);
+  return playerPresets[currentPresetIdx].getParts(player.x, player.y, angle);
+}
+
+function getPlayerOutline() {
+  const angle = Math.atan2(player.facing.y, player.facing.x);
+  return playerPresets[currentPresetIdx].getOutline(player.x, player.y, angle);
+}
+
+function getPlayerSlashParts() {
+  const baseAngle = Math.atan2(player.facing.y, player.facing.x);
+  const range = 86;
+  const spread = 0.85;
+  return [[
+    { x: player.x - player.facing.x * 12, y: player.y - player.facing.y * 12 },
+    { x: player.x + Math.cos(baseAngle - spread) * range, y: player.y + Math.sin(baseAngle - spread) * range },
+    { x: player.x + Math.cos(baseAngle - spread * 0.35) * (range + 7), y: player.y + Math.sin(baseAngle - spread * 0.35) * (range + 7) },
+    { x: player.x + Math.cos(baseAngle + spread * 0.35) * (range + 7), y: player.y + Math.sin(baseAngle + spread * 0.35) * (range + 7) },
+    { x: player.x + Math.cos(baseAngle + spread) * range, y: player.y + Math.sin(baseAngle + spread) * range }
+  ]];
+}
+
+// ============================================================================
+// 몬스터 / 배럴 / 보석 정의
+// ============================================================================
+function getEnemyConvexParts(e) {
+  if (e.shapeType === 'triangle') {
+    return [transformLocalPoints([{ x: e.r * 1.25, y: 0 }, { x: -e.r * 0.9, y: -e.r * 0.95 }, { x: -e.r * 0.9, y: e.r * 0.95 }], e.x, e.y, e.angle)];
+  } else if (e.shapeType === 'diamond') {
+    return [transformLocalPoints([{ x: e.r * 1.2, y: 0 }, { x: 0, y: -e.r * 0.85 }, { x: -e.r * 1.1, y: 0 }, { x: 0, y: e.r * 0.85 }], e.x, e.y, e.angle)];
+  } else if (e.shapeType === 'shield') {
+    return [transformLocalPoints([{ x: e.r * 1.1, y: 0 }, { x: e.r * 0.2, y: -e.r * 0.95 }, { x: -e.r * 0.95, y: -e.r * 0.7 }, { x: -e.r * 0.95, y: e.r * 0.7 }, { x: e.r * 0.2, y: e.r * 0.95 }], e.x, e.y, e.angle)];
+  } else if (e.shapeType === 'crossBoss') {
+    return createCrossConvexParts(e.x, e.y, e.r * 1.25, e.r * 0.45, e.angle);
+  }
+  return [createRegularPolygonVertices(e.x, e.y, e.r, 5, e.angle)];
+}
+
+function getEnemyVisualOutline(e) {
+  if (e.shapeType === 'crossBoss') return createCrossOutline(e.x, e.y, e.r * 1.25, e.r * 0.45, e.angle);
+  return getEnemyConvexParts(e)[0];
+}
+
+function getBarrelConvexParts(b) {
+  return [createRegularPolygonVertices(b.x, b.y, b.r, 7, b.angle)];
+}
+function getBarrelBlastParts(b) {
+  return [createRegularPolygonVertices(b.x, b.y, b.blastR, 12, 0)];
+}
+function getGemConvexParts(g) {
+  return createStarConvexParts(g.x, g.y, g.r * 1.35, g.r * 0.55, 4, g.angle);
+}
+function getGemVisualOutline(g) {
+  return createStarOutline(g.x, g.y, g.r * 1.35, g.r * 0.55, 4, g.angle);
+}
+
+let player, enemies, gems, barrels, shockwaves, floatingTexts, particles;
+
+function initGame() {
+  player = {
+    x: 105, y: 145, r: 20,
+    vx: 0, vy: 0,
+    hp: 120, maxHp: 120,
+    baseAtk: 18,
+    gems: 0,
+    combo: 0,
+    comboTimer: 0,
+    facing: { x: 1, y: 0 },
+    attackTimer: 0,
+    attackCooldown: 0,
+    dashTimer: 0,
+    dashCooldown: 0,
+    invulnTimer: 0,
+    poisonTimer: 0,
+    portalCooldown: 0,
+    collideFlash: 0,
+    activeZones: []
+  };
+
+  gems = [
+    { x: 215, y: 455, r: 12, angle: 0, collected: false },
+    { x: 730, y: 160, r: 12, angle: 0, collected: false },
+    { x: 500, y: 495, r: 12, angle: 0, collected: false }
+  ];
+
+  barrels = [
+    { x: 315, y: 170, r: 17, blastR: 145, angle: 0, active: true, respawnTimer: 0 },
+    { x: 700, y: 440, r: 17, blastR: 145, angle: 0.4, active: true, respawnTimer: 0 },
+    { x: 500, y: 315, r: 17, blastR: 145, angle: 0.8, active: true, respawnTimer: 0 }
+  ];
+
+  enemies = [
+    createEnemy('다이아 슬라임', 300, 290, 18, 'diamond', 48, 8, 1.5, '#56d364'),
+    createEnemy('방패 슬라임', 220, 480, 18, 'shield', 54, 8, 1.45, '#3fb950'),
+    createEnemy('화염 삼각 임프', 680, 200, 19, 'triangle', 68, 13, 2.0, '#ff7b72'),
+    createEnemy('화염 삼각 임프', 740, 430, 19, 'triangle', 68, 13, 2.0, '#ff7b72'),
+    createEnemy('빙결 방패 기사', 500, 290, 22, 'shield', 95, 16, 1.4, '#79c0ff'),
+    createEnemy('십자가 군주 BOSS (+)', 860, 480, 34, 'crossBoss', 340, 24, 1.35, '#d2a8ff', true)
+  ];
+
+  shockwaves = [];
+  floatingTexts = [];
+  particles = [];
+  satContacts = [];
+  shakeTime = 0;
+  hitStop = 0;
+  shapeNameEl.textContent = playerPresets[currentPresetIdx].name;
+  updateHUD();
+}
+
+function spawnExtraEnemies() {
+  const types = [
+    { name: '스파이크 드론', r: 16, shape: 'triangle', hp: 40, atk: 9, speed: 2.2, col: '#ffa657' },
+    { name: '중장갑 탱커', r: 24, shape: 'shield', hp: 110, atk: 18, speed: 1.1, col: '#3fb950' },
+    { name: '오색 펜타곤', r: 19, shape: 'polygon', hp: 60, atk: 12, speed: 1.7, col: '#f778ba' }
+  ];
+  for (let i = 0; i < 3; i++) {
+    const t = types[Math.floor(Math.random() * types.length)];
+    const ex = 200 + Math.random() * 600;
+    const ey = 150 + Math.random() * 320;
+    const e = createEnemy(t.name, ex, ey, t.r, t.shape, t.hp, t.atk, t.speed, t.col);
+    e.vx = (Math.random() - 0.5) * 8;
+    e.vy = (Math.random() - 0.5) * 8;
+    e.launchedByPlayer = true;
+    enemies.push(e);
+    spawnParticles(ex, ey, t.col, 12);
+  }
+  playSound('portal');
+  triggerShake(0.2, 5);
+  addFloatingText(500, 80, '적 군단 증원! (상호 충돌 격화)', '#ff7b72', 18);
+  updateHUD();
+}
+spawnEnemyBtn.addEventListener('click', spawnExtraEnemies);
+
+function createEnemy(name, x, y, r, shapeType, maxHp, atk, speed, color, isBoss = false) {
+  return {
+    name, x, y, r, shapeType,
+    angle: Math.random() * Math.PI,
+    spinSpeed: (Math.random() - 0.5) * 1.8,
+    aggroR: 500,
+    vx: 0, vy: 0,
+    hp: maxHp, maxHp,
+    atk, speed, color, isBoss,
+    hitFlash: 0,
+    collideFlash: 0,
+    poisonTimer: 0,
+    portalCooldown: 0,
+    slamCooldown: 0,
+    launchedByPlayer: false
+  };
+}
+
+function addFloatingText(x, y, text, color, size = 14) {
+  floatingTexts.push({ x, y, text, color, size, life: 1.0, vy: -1.4 });
+}
+
+function spawnParticles(x, y, color, count = 10, speedScale = 1) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = (1.5 + Math.random() * 4.5) * speedScale;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      r: 2 + Math.random() * 3.5,
+      color,
+      life: 0.5 + Math.random() * 0.45
+    });
+  }
+}
+
+function spawnShockwave(x, y, maxR, color) {
+  shockwaves.push({ x, y, r: 8, maxR, color, life: 1.0 });
+}
+
+function incrementCombo(x, y) {
+  player.combo++;
+  player.comboTimer = 3.5;
+  if (player.combo >= 2) {
+    playSound('combo');
+    addFloatingText(x, y - 28, `${player.combo} 연쇄 충돌!`, '#ff7b72', 16);
+  }
+}
+
+function triggerBarrelExplosion(barrel) {
+  if (!barrel.active) return;
+  barrel.active = false;
+  barrel.respawnTimer = 10.0;
+  playSound('explosion');
+  triggerShake(0.35, 11);
+  hitStop = 0.05;
+  spawnParticles(barrel.x, barrel.y, '#ffa657', 35, 1.8);
+  spawnParticles(barrel.x, barrel.y, '#ff7b72', 20, 1.4);
+  spawnShockwave(barrel.x, barrel.y, barrel.blastR, '#ffa657');
+  addFloatingText(barrel.x, barrel.y - 20, 'SAT 대폭발!!', '#ffa657', 20);
+
+  const blastParts = getBarrelBlastParts(barrel);
+
+  enemies.forEach(e => {
+    const eParts = getEnemyConvexParts(e);
+    const satRes = satMultiConvexIntersect(eParts, blastParts);
+    if (satRes.collided) {
+      recordSatContact(satRes, '#ffa657');
+      const dmg = 55;
+      e.hp -= dmg;
+      e.hitFlash = 0.25;
+      e.collideFlash = 0.25;
+      e.launchedByPlayer = true;
+      const force = e.isBoss ? 10 : 22;
+      e.vx += satRes.normal.x * force;
+      e.vy += satRes.normal.y * force;
+      addFloatingText(e.x, e.y - e.r, `-${dmg}`, '#ffa657', 18);
+      incrementCombo(e.x, e.y);
+    }
+  });
+}
+
+function applyZoneEffects(ent, entParts, isPlayer, dt) {
+  const active = [];
+  let speedMult = 1.0;
+  let friction = 0.84;
+  let hasShield = false;
+  let hasRage = false;
+
+  for (const z of zones) {
+    const zParts = getZoneConvexParts(z);
+    const satRes = satMultiConvexIntersect(entParts, zParts);
+    if (!satRes.collided) continue;
+
+    active.push(z.id);
+
+    switch (z.id) {
+      case 'heal':
+        if (isPlayer && ent.hp < ent.maxHp) {
+          ent.hp = Math.min(ent.maxHp, ent.hp + 20 * dt);
+          if (Math.random() < 0.2) spawnParticles(ent.x, ent.y, '#2ea043', 1);
+        }
+        break;
+
+      case 'lava1':
+      case 'lava2':
+        if (isPlayer) {
+          if (!active.includes('shield') && ent.invulnTimer <= 0) {
+            ent.hp -= 24 * dt;
+            if (Math.random() < 0.25) {
+              spawnParticles(ent.x, ent.y, '#ff7b72', 2);
+              addFloatingText(ent.x, ent.y - 20, '화상!', '#ff7b72', 13);
+            }
+          }
+        } else {
+          const bonus = ent.launchedByPlayer ? 2.5 : 1.0;
+          ent.hp -= 38 * bonus * dt;
+          if (Math.random() < 0.25) {
+            spawnParticles(ent.x, ent.y, '#ff7b72', 2);
+            if (ent.launchedByPlayer) addFloatingText(ent.x, ent.y - 20, '용암 격돌!', '#ffa657', 14);
+          }
+        }
+        break;
+
+      case 'ice':
+        speedMult *= 1.55;
+        friction = 0.965;
+        break;
+
+      case 'poison':
+        speedMult *= 0.58;
+        ent.poisonTimer = 2.5;
+        break;
+
+      case 'rage':
+        if (isPlayer) hasRage = true;
+        break;
+
+      case 'shield':
+        if (isPlayer) hasShield = true;
+        break;
+
+      case 'vortex': {
+        const dx = z.cx - ent.x;
+        const dy = z.cy - ent.y;
+        const dist = Math.max(10, Math.hypot(dx, dy));
+        const pull = isPlayer ? 0.55 : 0.9;
+        ent.vx += (dx / dist) * pull;
+        ent.vy += (dy / dist) * pull;
+        break;
+      }
+
+      case 'trampoline1':
+      case 'trampoline2': {
+        ent.x += satRes.normal.x * satRes.overlap;
+        ent.y += satRes.normal.y * satRes.overlap;
+        const bounceForce = isPlayer ? 17 : 24;
+        ent.vx = satRes.normal.x * bounceForce;
+        ent.vy = satRes.normal.y * bounceForce;
+        ent.collideFlash = 0.25;
+        recordSatContact(satRes, '#f778ba');
+        playSound('bounce');
+        triggerShake(0.12, 4);
+        spawnParticles(z.cx, z.cy, '#f778ba', 14, 1.3);
+        spawnShockwave(z.cx, z.cy, 55, '#f778ba');
+        addFloatingText(ent.x, ent.y - 18, '별 꼭짓점 SAT 바운스!', '#f778ba', 15);
+        if (!isPlayer) {
+          ent.launchedByPlayer = true;
+          ent.hp -= 15;
+          incrementCombo(ent.x, ent.y);
+        }
+        break;
+      }
+
+      case 'portalA':
+      case 'portalB':
+        if (ent.portalCooldown <= 0 && z.target) {
+          ent.x = z.target.x;
+          ent.y = z.target.y;
+          ent.portalCooldown = 1.4;
+          ent.collideFlash = 0.25;
+          playSound('portal');
+          spawnParticles(z.cx, z.cy, '#39d353', 14);
+          spawnParticles(ent.x, ent.y, '#39d353', 14);
+          addFloatingText(ent.x, ent.y - 22, '차원 워프!', '#39d353', 14);
+        }
+        break;
+    }
+  }
+
+  if (ent.poisonTimer > 0) {
+    ent.poisonTimer -= dt;
+    if (!hasShield) {
+      ent.hp -= 9 * dt;
+      if (Math.random() < 0.14) {
+        spawnParticles(ent.x, ent.y, '#a371f7', 1);
+        addFloatingText(ent.x, ent.y - 18, '중독', '#a371f7', 12);
+      }
+    }
+  }
+
+  return { active, speedMult, friction, hasShield, hasRage };
+}
+
+function triggerAttack() {
+  if (player.attackCooldown > 0) return;
+  player.attackTimer = 0.18;
+  player.attackCooldown = 0.32;
+  playSound('hit');
+
+  const isRage = player.activeZones.includes('rage');
+  const dmg = (player.baseAtk + player.gems * 10) * (isRage ? 2 : 1);
+  const slashParts = getPlayerSlashParts();
+
+  barrels.forEach(b => {
+    if (!b.active) return;
+    const bParts = getBarrelConvexParts(b);
+    if (satMultiConvexIntersect(bParts, slashParts).collided) {
+      triggerBarrelExplosion(b);
+    }
+  });
+
+  let hitAny = false;
+  enemies.forEach(e => {
+    const eParts = getEnemyConvexParts(e);
+    const satRes = satMultiConvexIntersect(eParts, slashParts);
+    if (satRes.collided) {
+      hitAny = true;
+      recordSatContact(satRes, '#79c0ff');
+      e.hp -= dmg;
+      e.hitFlash = 0.16;
+      e.collideFlash = 0.25;
+      e.launchedByPlayer = true;
+      const knockback = e.isBoss ? 8 : 19;
+      e.vx += satRes.normal.x * knockback;
+      e.vy += satRes.normal.y * knockback;
+      spawnParticles(e.x, e.y, isRage ? '#ffa657' : '#ffffff', 12, 1.2);
+      addFloatingText(e.x, e.y - e.r - 6, `-${dmg}${isRage ? ' 치명!' : ''}`, isRage ? '#ffa657' : '#fff', 16);
+    }
+  });
+
+  if (hitAny) {
+    hitStop = 0.035;
+    triggerShake(0.14, 5);
+  }
+}
+
+function triggerDash() {
+  if (player.dashCooldown > 0) return;
+  player.dashTimer = 0.22;
+  player.dashCooldown = 1.1;
+  player.invulnTimer = 0.3;
+  player.vx = player.facing.x * 18;
+  player.vy = player.facing.y * 18;
+  playSound('bounce');
+  spawnParticles(player.x, player.y, '#58a6ff', 14, 1.2);
+  addFloatingText(player.x, player.y - 20, '다각형 돌격!', '#58a6ff', 14);
+}
+
+function clampPolygonToScreen(entity, parts) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < parts.length; i++) {
+    for (let j = 0; j < parts[i].length; j++) {
+      const v = parts[i][j];
+      if (v.x < minX) minX = v.x;
+      if (v.x > maxX) maxX = v.x;
+      if (v.y < minY) minY = v.y;
+      if (v.y > maxY) maxY = v.y;
+    }
+  }
+  let slammed = false;
+  if (minX < 0) { entity.x -= minX; if (Math.abs(entity.vx) > 6.5) slammed = true; entity.vx *= -0.75; }
+  if (maxX > canvas.width) { entity.x -= (maxX - canvas.width); if (Math.abs(entity.vx) > 6.5) slammed = true; entity.vx *= -0.75; }
+  if (minY < 0) { entity.y -= minY; if (Math.abs(entity.vy) > 6.5) slammed = true; entity.vy *= -0.75; }
+  if (maxY > canvas.height) { entity.y -= (maxY - canvas.height); if (Math.abs(entity.vy) > 6.5) slammed = true; entity.vy *= -0.75; }
+  return slammed;
+}
+
+function update(dt) {
+  if (gameState !== 'playing') return;
+
+  if (hitStop > 0) {
+    hitStop -= dt;
+    return;
+  }
+
+  if (shakeTime > 0) shakeTime -= dt;
+  if (player.comboTimer > 0) {
+    player.comboTimer -= dt;
+    if (player.comboTimer <= 0) player.combo = 0;
+  }
+
+  if (player.attackTimer > 0) player.attackTimer -= dt;
+  if (player.attackCooldown > 0) player.attackCooldown -= dt;
+  if (player.dashTimer > 0) player.dashTimer -= dt;
+  if (player.dashCooldown > 0) player.dashCooldown -= dt;
+  if (player.invulnTimer > 0) player.invulnTimer -= dt;
+  if (player.portalCooldown > 0) player.portalCooldown -= dt;
+  if (player.collideFlash > 0) player.collideFlash -= dt;
+
+  zones.forEach(z => { if (z.spin) z.angle += z.spin * dt; });
+  gems.forEach(g => { if (!g.collected) g.angle += 1.6 * dt; });
+  barrels.forEach(b => {
+    if (!b.active) {
+      b.respawnTimer -= dt;
+      if (b.respawnTimer <= 0) {
+        b.active = true;
+        spawnParticles(b.x, b.y, '#ffa657', 8);
+      }
+    }
+  });
+
+  let ix = 0, iy = 0;
+  if (keys['KeyW'] || keys['ArrowUp']) iy -= 1;
+  if (keys['KeyS'] || keys['ArrowDown']) iy += 1;
+  if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+
+  if (ix !== 0 || iy !== 0) {
+    const len = Math.hypot(ix, iy);
+    ix /= len; iy /= len;
+    player.facing = { x: ix, y: iy };
+  }
+
+  const pPartsBefore = getPlayerConvexParts();
+  const pZone = applyZoneEffects(player, pPartsBefore, true, dt);
+  player.activeZones = pZone.active;
+
+  if (player.dashTimer <= 0) {
+    const moveAccel = 1.05 * pZone.speedMult;
+    player.vx += ix * moveAccel;
+    player.vy += iy * moveAccel;
+  }
+
+  player.vx *= pZone.friction;
+  player.vy *= pZone.friction;
+  player.x += player.vx;
+  player.y += player.vy;
+
+  clampPolygonToScreen(player, getPlayerConvexParts());
+  let pParts = getPlayerConvexParts();
+
+  // 유물 보석 획득
+  gems.forEach(g => {
+    if (g.collected) return;
+    const gParts = getGemConvexParts(g);
+    const satRes = satMultiConvexIntersect(pParts, gParts);
+    if (satRes.collided) {
+      g.collected = true;
+      player.gems++;
+      player.hp = Math.min(player.maxHp, player.hp + 35);
+      player.collideFlash = 0.2;
+      recordSatContact(satRes, '#79c0ff');
+      playSound('combo');
+      spawnParticles(g.x, g.y, '#79c0ff', 18);
+      addFloatingText(g.x, g.y - 16, '별 유물 획득! 공격력 +10', '#79c0ff', 16);
+    }
+  });
+
+  // 폭발 배럴 충돌
+  barrels.forEach(b => {
+    if (!b.active) return;
+    const bParts = getBarrelConvexParts(b);
+    const satRes = satMultiConvexIntersect(pParts, bParts);
+    if (satRes.collided) {
+      player.collideFlash = 0.2;
+      recordSatContact(satRes, '#ffa657');
+      if (player.dashTimer > 0) {
+        triggerBarrelExplosion(b);
+      } else {
+        player.x += satRes.normal.x * satRes.overlap;
+        player.y += satRes.normal.y * satRes.overlap;
+        player.vx += satRes.normal.x * 3;
+        player.vy += satRes.normal.y * 3;
+      }
+    }
+  });
+
+  // ==========================================================================
+  // 적 군단 위치 업데이트, 지형 효과 및 충돌 물리 연산
+  // ==========================================================================
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    if (e.hitFlash > 0) e.hitFlash -= dt;
+    if (e.collideFlash > 0) e.collideFlash -= dt;
+    if (e.portalCooldown > 0) e.portalCooldown -= dt;
+    if (e.slamCooldown > 0) e.slamCooldown -= dt;
+
+    e.angle += e.spinSpeed * dt;
+    let eParts = getEnemyConvexParts(e);
+    const eZone = applyZoneEffects(e, eParts, false, dt);
+
+    const dx = player.x - e.x;
+    const dy = player.y - e.y;
+    const dist = Math.hypot(dx, dy);
+
+    const speedMag = Math.hypot(e.vx, e.vy);
+    if (speedMag < 3.2) e.launchedByPlayer = false;
+
+    // 적 AI 추적
+    if (dist < e.aggroR && speedMag < 5.5) {
+      const chaseAccel = (e.speed * 0.15) * eZone.speedMult;
+      e.vx += (dx / (dist || 1)) * chaseAccel;
+      e.vy += (dy / (dist || 1)) * chaseAccel;
+    }
+
+    e.vx *= eZone.friction;
+    e.vy *= eZone.friction;
+    e.x += e.vx;
+    e.y += e.vy;
+
+    const wallSlammed = clampPolygonToScreen(e, getEnemyConvexParts(e));
+    if (wallSlammed && e.launchedByPlayer) {
+      const wallDmg = 20;
+      e.hp -= wallDmg;
+      e.hitFlash = 0.15;
+      e.collideFlash = 0.25;
+      playSound('hit');
+      triggerShake(0.14, 5);
+      spawnParticles(e.x, e.y, '#ffa657', 12);
+      addFloatingText(e.x, e.y - e.r, `벽 충돌! -${wallDmg}`, '#ffa657', 15);
+      incrementCombo(e.x, e.y);
+    }
+
+    eParts = getEnemyConvexParts(e);
+
+    barrels.forEach(b => {
+      if (!b.active) return;
+      if (satMultiConvexIntersect(eParts, getBarrelConvexParts(b)).collided) {
+        triggerBarrelExplosion(b);
+      }
+    });
+
+    // 1. 플레이어 다각형 vs 적 다각형 복합 SAT 충돌
+    pParts = getPlayerConvexParts();
+    const peSat = satMultiConvexIntersect(pParts, eParts);
+    if (peSat.collided) {
+      player.collideFlash = 0.25;
+      e.collideFlash = 0.25;
+      recordSatContact(peSat, '#ffe600');
+
+      player.x += peSat.normal.x * (peSat.overlap * 0.5);
+      player.y += peSat.normal.y * (peSat.overlap * 0.5);
+      e.x -= peSat.normal.x * (peSat.overlap * 0.5);
+      e.y -= peSat.normal.y * (peSat.overlap * 0.5);
+
+      if (player.dashTimer > 0) {
+        const dashDmg = 28 + player.gems * 6;
+        e.hp -= dashDmg;
+        e.hitFlash = 0.2;
+        e.launchedByPlayer = true;
+        const slamForce = e.isBoss ? 12 : 24;
+        e.vx = -peSat.normal.x * slamForce;
+        e.vy = -peSat.normal.y * slamForce;
+        player.vx = peSat.normal.x * 5;
+        player.vy = peSat.normal.y * 5;
+        player.dashTimer = 0;
+        hitStop = 0.04;
+        playSound('hit');
+        triggerShake(0.18, 7);
+        spawnParticles(e.x, e.y, '#58a6ff', 16, 1.3);
+        addFloatingText(e.x, e.y - e.r, `SAT 박치기! -${dashDmg}`, '#58a6ff', 17);
+        incrementCombo(e.x, e.y);
+      } else if (!pZone.hasShield && player.invulnTimer <= 0) {
+        player.hp -= e.atk;
+        player.invulnTimer = 0.75;
+        player.vx = peSat.normal.x * 9;
+        player.vy = peSat.normal.y * 9;
+        playSound('hit');
+        triggerShake(0.16, 6);
+        spawnParticles(player.x, player.y, '#f85149', 12);
+        addFloatingText(player.x, player.y - 22, `-${e.atk}`, '#f85149', 16);
+      } else if (pZone.hasShield) {
+        e.vx = -peSat.normal.x * 12;
+        e.vy = -peSat.normal.y * 12;
+        addFloatingText(player.x, player.y - 24, '결계 반사!', '#3fb950', 14);
+      }
+    }
+
+    // 2. [강화된 기능] 적 군단 ↔ 적 군단 상호 연쇄 충돌 (Enemy vs Enemy SAT Physics)
+    eParts = getEnemyConvexParts(e);
+    for (let j = i - 1; j >= 0; j--) {
+      const other = enemies[j];
+      const otherParts = getEnemyConvexParts(other);
+      const eeSat = satMultiConvexIntersect(otherParts, eParts);
+
+      if (eeSat.collided) {
+        e.collideFlash = 0.25;
+        other.collideFlash = 0.25;
+        recordSatContact(eeSat, '#ff7b72');
+
+        // 위치 분리 (MTV의 절반씩 양측 밀어내기)
+        const pushRatio = e.isBoss ? 0.3 : (other.isBoss ? 0.7 : 0.5);
+        e.x -= eeSat.normal.x * (eeSat.overlap * (1 - pushRatio));
+        e.y -= eeSat.normal.y * (eeSat.overlap * (1 - pushRatio));
+        other.x += eeSat.normal.x * (eeSat.overlap * pushRatio);
+        other.y += eeSat.normal.y * (eeSat.overlap * pushRatio);
+
+        // 상대 속도 및 운동량 교환 물리 반사
+        const relVx = e.vx - other.vx;
+        const relVy = e.vy - other.vy;
+        const relSpeed = Math.hypot(relVx, relVy);
+
+        // 탄성 반사 벡터 적용
+        const bounceScale = 1.15;
+        const tempVx = e.vx; const tempVy = e.vy;
+        e.vx = other.vx * 0.75 + eeSat.normal.x * relSpeed * 0.5 * bounceScale;
+        e.vy = other.vy * 0.75 + eeSat.normal.y * relSpeed * 0.5 * bounceScale;
+        other.vx = tempVx * 0.75 - eeSat.normal.x * relSpeed * 0.5 * bounceScale;
+        other.vy = tempVy * 0.75 - eeSat.normal.y * relSpeed * 0.5 * bounceScale;
+
+        // 충돌 속도가 일정 이상일 때 대데미지 및 연쇄 폭발 발생!
+        if (relSpeed > 4.5 && e.slamCooldown <= 0 && other.slamCooldown <= 0) {
+          const clashDmg = Math.round(relSpeed * 3.5) + (e.launchedByPlayer || other.launchedByPlayer ? 18 : 6);
+          e.hp -= clashDmg;
+          other.hp -= clashDmg;
+          e.hitFlash = 0.2;
+          other.hitFlash = 0.2;
+          e.slamCooldown = 0.3;
+          other.slamCooldown = 0.3;
+          e.launchedByPlayer = true;
+          other.launchedByPlayer = true;
+
+          playSound('enemy_crash');
+          triggerShake(0.15, 5);
+          const midX = (e.x + other.x) * 0.5;
+          const midY = (e.y + other.y) * 0.5;
+          spawnShockwave(midX, midY, 55, '#ff7b72');
+          spawnParticles(midX, midY, '#ff7b72', 10);
+          addFloatingText(midX, midY - 18, `적끼리 충돌! -${clashDmg}`, '#ff7b72', 15);
+          incrementCombo(midX, midY);
+        }
+      }
+    }
+
+    if (e.hp <= 0) {
+      spawnParticles(e.x, e.y, e.color, e.isBoss ? 45 : 22, 1.5);
+      spawnShockwave(e.x, e.y, e.isBoss ? 150 : 75, e.color);
+      addFloatingText(e.x, e.y, `${e.name} 격파!`, '#7ee787', 17);
+      playSound('explosion');
+      if (e.isBoss) {
+        enemies.splice(i, 1);
+        endGame(true);
+        return;
+      }
+      enemies.splice(i, 1);
+    }
+  }
+
+  for (let i = satContacts.length - 1; i >= 0; i--) {
+    satContacts[i].life -= dt;
+    if (satContacts[i].life <= 0) satContacts.splice(i, 1);
+  }
+
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const sw = shockwaves[i];
+    sw.r += (sw.maxR - sw.r) * 10 * dt;
+    sw.life -= dt * 2.4;
+    if (sw.life <= 0) shockwaves.splice(i, 1);
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vx *= 0.94;
+    p.vy *= 0.94;
+    p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y += ft.vy;
+    ft.life -= dt * 1.1;
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
+  }
+
+  if (player.hp <= 0) {
+    player.hp = 0;
+    endGame(false);
+  }
+
+  updateHUD();
+}
+
+function updateHUD() {
+  document.getElementById('hp-text').textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+  document.getElementById('hp-fill').style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+
+  const dashRatio = Math.max(0, Math.min(1, 1 - (player.dashCooldown / 1.1)));
+  document.getElementById('dash-fill').style.width = `${dashRatio * 100}%`;
+
+  const isRage = player.activeZones.includes('rage');
+  const totalAtk = (player.baseAtk + player.gems * 10) * (isRage ? 2 : 1);
+  document.getElementById('enemy-count-text.textContent', document.getElementById('enemy-count-text').textContent = `${enemies.length}기`);
+  document.getElementById('gem-text').textContent = `${player.gems} / 3`;
+  document.getElementById('combo-text').textContent = `${player.combo}x`;
+
+  const badgesEl = document.getElementById('status-badges');
+  badgesEl.innerHTML = '';
+  const zoneNames = {
+    heal: ['치유 중', '#2ea043'],
+    lava1: ['용암 화상!', '#da3633'],
+    lava2: ['용암 화상!', '#da3633'],
+    ice: ['빙판 초가속', '#58a6ff'],
+    poison: ['늪지 감속', '#8957e5'],
+    rage: ['분노 2배', '#d29922'],
+    shield: ['수호 무적', '#3fb950'],
+    vortex: ['중력 흡입', '#a371f7']
+  };
+  const added = new Set();
+  player.activeZones.forEach(id => {
+    if (zoneNames[id] && !added.has(zoneNames[id][0])) {
+      added.add(zoneNames[id][0]);
+      badgesEl.innerHTML += `<span class="badge" style="background:${zoneNames[id][1]};color:#fff;">${zoneNames[id][0]}</span>`;
+    }
+  });
+  if (player.poisonTimer > 0) {
+    badgesEl.innerHTML += `<span class="badge" style="background:#6e40c9;color:#fff;">중독 (${player.poisonTimer.toFixed(1)}s)</span>`;
+  }
+}
+
+function drawPolygonPath(verts) {
+  if (!verts || verts.length === 0) return;
+  ctx.beginPath();
+  ctx.moveTo(verts[0].x, verts[0].y);
+  for (let i = 1; i < verts.length; i++) {
+    ctx.lineTo(verts[i].x, verts[i].y);
+  }
+  ctx.closePath();
+}
+
+function drawSatDebugOverlay() {
+  if (!showHitboxes) return;
+  ctx.save();
+  ctx.font = '10px Consolas, monospace';
+  ctx.textAlign = 'center';
+
+  zones.forEach(z => {
+    const parts = getZoneConvexParts(z);
+    const isPlayerInside = player.activeZones.includes(z.id);
+    ctx.strokeStyle = isPlayerInside ? '#ffffff' : 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = isPlayerInside ? 2 : 1.1;
+    ctx.setLineDash(isPlayerInside ? [] : [4, 3]);
+    parts.forEach(verts => {
+      drawPolygonPath(verts);
+      ctx.stroke();
+    });
+  });
+
+  gems.forEach(g => {
+    if (g.collected) return;
+    const parts = getGemConvexParts(g);
+    ctx.strokeStyle = '#79c0ff';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([2, 2]);
+    parts.forEach(verts => { drawPolygonPath(verts); ctx.stroke(); });
+  });
+
+  barrels.forEach(b => {
+    if (!b.active) return;
+    ctx.strokeStyle = 'rgba(255, 166, 87, 0.35)';
+    ctx.lineWidth = 1.1;
+    ctx.setLineDash([5, 4]);
+    drawPolygonPath(getBarrelBlastParts(b)[0]);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ffa657';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([]);
+    drawPolygonPath(getBarrelConvexParts(b)[0]);
+    ctx.stroke();
+  });
+
+  enemies.forEach(e => {
+    const parts = getEnemyConvexParts(e);
+    const isColliding = e.collideFlash > 0;
+    ctx.strokeStyle = isColliding ? '#ffffff' : '#ff7b72';
+    ctx.lineWidth = isColliding ? 2.4 : 1.5;
+    ctx.setLineDash(isColliding ? [] : [3, 2]);
+    parts.forEach(verts => { drawPolygonPath(verts); ctx.stroke(); });
+  });
+
+  const pParts = getPlayerConvexParts();
+  ctx.strokeStyle = player.collideFlash > 0 ? '#ffffff' : '#58a6ff';
+  ctx.lineWidth = 2.2;
+  ctx.setLineDash([]);
+  pParts.forEach(verts => { drawPolygonPath(verts); ctx.stroke(); });
+
+  satContacts.forEach(c => {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, c.life * 4);
+    ctx.strokeStyle = c.color;
+    ctx.fillStyle = c.color;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([]);
+    const len = Math.max(18, c.overlap * 2.5);
+    const ex = c.x + c.nx * len;
+    const ey = c.y + c.ny * len;
+    ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.beginPath(); ctx.arc(ex, ey, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  });
+
+  ctx.restore();
+}
+
+function draw() {
+  ctx.save();
+  if (shakeTime > 0) {
+    const sx = (Math.random() - 0.5) * shakeIntensity * 2;
+    const sy = (Math.random() - 0.5) * shakeIntensity * 2;
+    ctx.translate(sx, sy);
+  }
+
+  ctx.clearRect(-20, -20, canvas.width + 40, canvas.height + 40);
+
+  ctx.strokeStyle = '#1c2128';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < canvas.width; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+  }
+  for (let y = 0; y < canvas.height; y += 40) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+  }
+
+  zones.forEach(z => {
+    const outline = getZoneVisualOutline(z);
+    ctx.fillStyle = z.color;
+    ctx.strokeStyle = z.border;
+    ctx.lineWidth = 2;
+    drawPolygonPath(outline);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#e6edf3';
+    ctx.font = 'bold 12px Malgun Gothic';
+    ctx.textAlign = 'center';
+    ctx.fillText(z.label, z.cx, z.cy + 4);
+  });
+
+  ctx.save();
+  ctx.setLineDash([6, 6]);
+  ctx.strokeStyle = 'rgba(57, 211, 83, 0.25)';
+  ctx.beginPath(); ctx.moveTo(85, 540); ctx.lineTo(910, 110); ctx.stroke();
+  ctx.restore();
+
+  barrels.forEach(b => {
+    if (!b.active) return;
+    ctx.save();
+    const verts = getBarrelConvexParts(b)[0];
+    ctx.fillStyle = '#d29922';
+    ctx.strokeStyle = '#ff7b72';
+    ctx.lineWidth = 2.5;
+    drawPolygonPath(verts);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Malgun Gothic'; ctx.textAlign = 'center';
+    ctx.fillText('폭약', b.x, b.y + 4);
+    ctx.restore();
+  });
+
+  gems.forEach(g => {
+    if (g.collected) return;
+    ctx.save();
+    const verts = getGemVisualOutline(g);
+    ctx.fillStyle = '#79c0ff'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+    drawPolygonPath(verts);
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  });
+
+  shockwaves.forEach(sw => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, sw.life);
+    ctx.strokeStyle = sw.color; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  });
+
+  enemies.forEach(e => {
+    if (e.launchedByPlayer) {
+      ctx.strokeStyle = 'rgba(255, 166, 87, 0.5)';
+      ctx.lineWidth = e.r * 0.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x - e.vx * 2.5, e.y - e.vy * 2.5); ctx.stroke();
+    }
+
+    const outline = getEnemyVisualOutline(e);
+    ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
+    drawPolygonPath(outline);
+    ctx.fill();
+    ctx.strokeStyle = '#0d1117'; ctx.lineWidth = 2; ctx.stroke();
+
+    const bw = e.r * 2.2;
+    const bh = 5;
+    ctx.fillStyle = '#21262d'; ctx.fillRect(e.x - bw / 2, e.y - e.r - 14, bw, bh);
+    ctx.fillStyle = e.isBoss ? '#d2a8ff' : '#f85149';
+    ctx.fillRect(e.x - bw / 2, e.y - e.r - 14, bw * Math.max(0, e.hp / e.maxHp), bh);
+
+    if (e.isBoss) {
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Malgun Gothic'; ctx.textAlign = 'center';
+      ctx.fillText(e.name, e.x, e.y - e.r - 20);
+    }
+  });
+
+  if (player.attackTimer > 0) {
+    ctx.save();
+    ctx.fillStyle = player.activeZones.includes('rage') ? 'rgba(255, 166, 87, 0.45)' : 'rgba(255, 255, 255, 0.35)';
+    drawPolygonPath(getPlayerSlashParts()[0]);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.save();
+  if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 20) % 2 === 0) {
+    ctx.globalAlpha = 0.5;
+  }
+  const pOutline = getPlayerOutline();
+  ctx.fillStyle = player.dashTimer > 0 ? '#79c0ff' : '#58a6ff';
+  drawPolygonPath(pOutline);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
+
+  if (player.activeZones.includes('shield')) {
+    ctx.strokeStyle = '#3fb950'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(player.x, player.y, 26, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(player.x + player.facing.x * 8, player.y + player.facing.y * 8, 3.5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  drawSatDebugOverlay();
+
+  particles.forEach(p => {
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  floatingTexts.forEach(ft => {
+    ctx.globalAlpha = Math.max(0, ft.life);
+    ctx.fillStyle = ft.color;
+    ctx.font = `bold ${ft.size || 14}px Malgun Gothic`;
+    ctx.textAlign = 'center';
+    ctx.fillText(ft.text, ft.x, ft.y);
+  });
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+}
+
+function endGame(isVictory) {
+  gameState = 'gameover';
+  overlay.classList.remove('hidden');
+  if (isVictory) {
+    overlayTitle.textContent = '승리! 군단 상호 충돌의 제왕!';
+    overlayTitle.style.color = '#7ee787';
+    overlayDesc.innerHTML = `십자가 군주 보스를 물리쳤습니다! (최종 연쇄 충돌: ${player.combo}x)<br>적들끼리 서로 부딪히며 자멸하는 상호 SAT 물리 법칙을 완벽히 활용하셨습니다.`;
+  } else {
+    overlayTitle.textContent = '패배... 쓰러졌습니다';
+    overlayTitle.style.color = '#f85149';
+    overlayDesc.innerHTML = '체력이 모두 소진되었습니다. [적 소환] 버튼과 [Q] 키 변신을 활용해 더 거대한 난전을 만들어보세요!';
+  }
+  startBtn.textContent = '다시 플레이';
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyH') toggleHitboxVisibility();
+  if (e.code === 'KeyQ') cyclePlayerShape();
+  if (e.code === 'KeyE') spawnExtraEnemies();
+  if (gameState === 'playing') {
+    if (e.code === 'Space') { e.preventDefault(); triggerAttack(); }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { e.preventDefault(); triggerDash(); }
+  }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+canvas.addEventListener('mousedown', (e) => {
+  if (e.target === canvas && gameState === 'playing') triggerAttack();
+});
+
+startBtn.addEventListener('click', () => {
+  initGame();
+  gameState = 'playing';
+  overlay.classList.add('hidden');
+});
+
+initGame();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

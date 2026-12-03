@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 950" width="100%" height="100%" style="background: #0d1117; font-family: &#39;Malgun Gothic&#39;, sans-serif;">
+  <defs>
+    
+    <marker id="inheritance" viewBox="0 0 10 10" refX="20" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
+      <path d="M 0 2 L 10 5 L 0 8 Z" fill="#161b22" stroke="#d2a8ff" stroke-width="2" />
+    </marker>
+    
+    <marker id="association" viewBox="0 0 10 10" refX="20" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#58a6ff" />
+    </marker>
+    <style>
+      .class-box { fill: #161b22; stroke: #30363d; stroke-width: 2; rx: 6; ry: 6; }
+      .class-header { fill: #21262d; stroke: #30363d; stroke-width: 1; }
+      .class-title { fill: #58a6ff; font-weight: bold; font-size: 14px; text-anchor: middle; }
+      .class-title-abstract { fill: #d2a8ff; font-weight: bold; font-size: 14px; font-style: italic; text-anchor: middle; }
+      .class-text { fill: #c9d1d9; font-size: 12px; }
+      .class-divider { stroke: #30363d; stroke-width: 1.5; }
+      .inherit-line { stroke: #d2a8ff; stroke-width: 2; fill: none; marker-end: url(#inheritance); }
+    </style>
+  </defs>
+
+  
+  <text x="500" y="40" text-anchor="middle" fill="#e6edf3" font-size="20" font-weight="bold">원소 충돌 액션 RPG - UML 클래스 다이어그램</text>
+
+  
+  <path d="M 230 280 L 230 210 L 500 210 L 500 160" class="inherit-line" />
+  <path d="M 770 280 L 770 210 L 500 210 L 500 160" class="inherit-line" />
+
+  
+  <g transform="translate(380, 60)">
+    <rect x="0" y="0" width="240" height="100" class="class-box" />
+    <rect x="0" y="0" width="240" height="30" class="class-header" rx="6" ry="6" />
+    <line x1="0" y1="30" x2="240" y2="30" class="class-divider" />
+    <text x="120" y="20" class="class-title-abstract">«abstract» Entity</text>
+    <text x="10" y="48" class="class-text"># x: float</text>
+    <text x="10" y="64" class="class-text"># y: float, vx: float, vy: float</text>
+    <line x1="0" y1="72" x2="240" y2="72" class="class-divider" />
+    <text x="10" y="88" class="class-text">+ update(dt: float): void</text>
+  </g>
+
+  
+  <g transform="translate(60, 280)">
+    <rect x="0" y="0" width="340" height="210" class="class-box" />
+    <rect x="0" y="0" width="340" height="30" class="class-header" rx="6" ry="6" />
+    <line x1="0" y1="30" x2="340" y2="30" class="class-divider" />
+    <text x="170" y="20" class="class-title">Player</text>
+    <text x="10" y="48" class="class-text">- gems: int</text>
+    <text x="10" y="64" class="class-text">- combo: int</text>
+    <text x="10" y="80" class="class-text">+ facing: Vector2</text>
+    <text x="10" y="96" class="class-text">- dashTimer: float</text>
+    <line x1="0" y1="104" x2="340" y2="104" class="class-divider" />
+    <text x="10" y="122" class="class-text">+ cyclePlayerShape(): void</text>
+    <text x="10" y="138" class="class-text">+ getPlayerConvexParts(): Polygon[]</text>
+    <text x="10" y="154" class="class-text">+ getPlayerSlashParts(): Polygon[]</text>
+    <text x="10" y="170" class="class-text">+ triggerAttack(): void</text>
+    <text x="10" y="186" class="class-text">+ triggerDash(): void</text>
+    <text x="10" y="202" class="class-text">+ updatePhysics(dt: float): void</text>
+  </g>
+
+  
+  <g transform="translate(600, 280)">
+    <rect x="0" y="0" width="340" height="210" class="class-box" />
+    <rect x="0" y="0" width="340" height="30" class="class-header" rx="6" ry="6" />
+    <line x1="0" y1="30" x2="340" y2="30" class="class-divider" />
+    <text x="170" y="20" class="class-title">Enemy</text>
+    <text x="10" y="48" class="class-text">- name: string</text>
+    <text x="10" y="64" class="class-text">- shapeType: string</text>
+    <text x="10" y="80" class="class-text">- atk: float, speed: float</text>
+    <text x="10" y="96" class="class-text">- isBoss: boolean</text>
+    <line x1="0" y1="104" x2="340" y2="104" class="class-divider" />
+    <text x="10" y="122" class="class-text">+ getEnemyConvexParts(): Polygon[]</text>
+    <text x="10" y="138" class="class-text">+ applyAIChasing(target: Entity): void</text>
+    <text x="10" y="154" class="class-text">+ handleEnemyCollision(other: Enemy): void</text>
+    <text x="10" y="170" class="class-text">+ takeDamage(amount: float): void</text>
+    <text x="10" y="186" class="class-text">+ checkWallSlam(): boolean</text>
+    <text x="10" y="202" class="class-text">+ update(dt: float): void</text>
+  </g>
+
+  
+  <g transform="translate(60, 540)">
+    <rect x="0" y="0" width="270" height="160" class="class-box" />
+    <rect x="0" y="0" width="270" height="30" class="class-header" rx="6" ry="6" />
+    <line x1="0" y1="30" x2="270" y2="30" class="class-divider" />
+    <text x="135" y="20" class="class-title">Zone</text>
+    <text x="10" y="48" class="class-text">- id: string</text>
+    <text x="10" y="64" class="class-text">- kind: string</text>
+    <text x="10" y="80" class="class-text">- friction: float, spin: float</text>
+    <line x1="0" y1="88" x2="270" y2="88" class="class-divider" />
+    <text x="10" y="106" class="class-text">+ getZoneConvexParts(): Polygon[]</text>
+    <text x="10" y="122" class="class-text">+ applyZoneEffects(ent: Entity): void</text>
+    <text x="10" y="138" class="class-text">+ triggerPortal(ent: Entity): void</text>
+  </g>
+
+  
+  <g transform="translate(670, 540)">
+    <rect x="0" y="0" width="270" height="160" class="class-box" />
+    <rect x="0" y="0" width="270" height="30" class="class-header" rx="6" ry="6" />
+    <line x1="0" y1="30" x2="270" y2="30" class="class-divider" />
+    <text x="135" y="20" class="class-title">Barrel</text>
+    <text x="10" y="48" class="class-text">- blastR: float</text>
+    <text x="10" y="64" class="class-text">- active: boolean</text>
+    <text x="10" y="80" class="class-text">- respawnTimer: float</text>
+    <line x1="0" y1="88" x2="270" y2="88" class="class-divider" />
+    <text x="10" y="106" class="class-text">+ getBarrelConvexParts(): Polygon[]</text>
+    <text x="10" y="122" class="class-text">+ triggerBarrelExplosion(): void</text>
+  </g>
+
+  
+  <g transform="translate(365, 540)">
+    <rect x="0" y="0" width="270" height="160" class="class-box" />
+    <rect x="0" y="0" width="270" height="30" class="class-header" rx="6" ry="6" />
+    <line x1="0" y1="30" x2="270" y2="30" class="class-divider" />
+    <text x="135" y="20" class="class-title">CollisionEngine</text>
+    <text x="10" y="48" class="class-text">- satContacts: Contact[]</text>
+    <line x1="0" y1="58" x2="270" y2="58" class="class-divider" />
+    <text x="10" y="76" class="class-text">+ getEdgeNormals(verts): Vector2[]</text>
+    <text x="10" y="92" class="class-text">+ satSingleConvexIntersect()</text>
+    <text x="10" y="108" class="class-text">+ satMultiConvexIntersect()</text>
+    <text x="10" y="124" class="class-text">+ resolveMassMomentum(): void</text>
+    <text x="10" y="140" class="class-text">+ checkWallSlam(): boolean</text>
+  </g>
+</svg>
