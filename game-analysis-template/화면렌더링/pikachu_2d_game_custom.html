@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>피카츄 2.5D 게임 - 깊이 버퍼 & 충돌 알고리즘(AABB / 원 / SAT)</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 12px;
+            background-color: #121212;
+            color: #ffffff;
+            font-family: 'Malgun Gothic', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        #controls {
+            margin-bottom: 10px;
+            background: #252525;
+            padding: 10px 16px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 1030px;
+        }
+        button {
+            padding: 6px 10px;
+            background-color: #ffcc00;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #1a1a1a;
+            font-size: 12px;
+            transition: background 0.2s, transform 0.1s;
+        }
+        button:hover {
+            background-color: #ffd633;
+        }
+        button:active {
+            transform: scale(0.97);
+        }
+        button.active {
+            background-color: #ff5500;
+            color: #fff;
+        }
+        button.col-btn.active {
+            background-color: #00a8ff;
+            color: #fff;
+        }
+        #game-wrapper {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+        #game-container {
+            position: relative;
+            width: 800px;
+            height: 500px;
+            background: #87CEEB;
+            overflow: hidden;
+            border: 4px solid #fff;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+        }
+        canvas {
+            display: block;
+        }
+        .ui-element {
+            position: absolute;
+            font-size: 13px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px #000;
+            pointer-events: none;
+        }
+        #hud-top-left { top: 12px; left: 12px; display: flex; flex-direction: column; gap: 5px; }
+        #hud-top-right { top: 12px; right: 12px; text-align: right; display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
+        #minimap {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            width: 115px;
+            height: 115px;
+            background: rgba(0, 0, 0, 0.72);
+            border: 2px solid #ffcc00;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .bar-container {
+            width: 130px;
+            height: 12px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid #fff;
+            border-radius: 3px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .bar-fill {
+            height: 100%;
+            width: 100%;
+            transition: width 0.2s;
+        }
+        #hp-fill { background-color: #ff3333; }
+        #ammo-fill { background-color: #33ccff; }
+        #exp-fill { background-color: #33cc33; width: 45%; }
+        
+        #quest-box {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.78);
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: 1px solid #ffcc00;
+            text-align: center;
+        }
+        #collision-banner {
+            position: absolute;
+            bottom: 14px;
+            left: 14px;
+            background: rgba(0, 0, 0, 0.78);
+            padding: 8px 12px;
+            border-radius: 6px;
+            border-left: 4px solid #00a8ff;
+            font-size: 12.5px;
+            line-height: 1.45;
+            max-width: 480px;
+        }
+        #side-panel {
+            width: 230px;
+            background: #252525;
+            border: 2px solid #555;
+            border-radius: 8px;
+            padding: 10px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        #side-panel h4 {
+            margin: 0;
+            font-size: 13.5px;
+            color: #ffcc00;
+            text-align: center;
+        }
+        #zbufferCanvas {
+            width: 206px;
+            height: 128px;
+            border: 1px solid #777;
+            background: #000;
+        }
+        .info-card {
+            background: #1c1c1c;
+            border: 1px solid #3a3a3a;
+            border-radius: 6px;
+            padding: 8px;
+            font-size: 11.5px;
+            color: #ddd;
+            line-height: 1.45;
+        }
+        .info-card strong {
+            color: #00a8ff;
+        }
+        #guide-text {
+            margin-top: 8px;
+            font-size: 12.5px;
+            color: #ddd;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="controls">
+        <!-- 그래픽 & UI 컨트롤 -->
+        <button id="btn-raster" class="active" onclick="setGraphicsMode('raster')">래스터</button>
+        <button id="btn-vector" onclick="setGraphicsMode('vector')">벡터</button>
+        <button id="btn-non-diegetic" class="active" onclick="setUIType('non-diegetic')">비디제틱 UI</button>
+        <button id="btn-diegetic" onclick="setUIType('diegetic')">디제틱 UI</button>
+        <button id="btn-spatial" onclick="setUIType('spatial')">공간형 UI</button>
+        <button id="btn-meta" onclick="setUIType('meta')">메타 UI</button>
+        <button id="btn-zview" onclick="toggleZBufferOverlay()">Z-Buffer 뷰</button>
+
+        <!-- 충돌 알고리즘 선택 컨트롤 -->
+        <button id="btn-col-aabb" class="col-btn active" onclick="setCollisionMode('AABB')">충돌: AABB (사각형)</button>
+        <button id="btn-col-circle" class="col-btn" onclick="setCollisionMode('CIRCLE')">충돌: 원 충돌 (반지름)</button>
+        <button id="btn-col-sat" class="col-btn" onclick="setCollisionMode('SAT')">충돌: SAT (분리축+삼각함수)</button>
+        <button id="btn-hitbox" class="active" onclick="toggleHitbox()">히트박스 표시</button>
+
+        <button onclick="downloadHTML()" style="background-color:#4CAF50; color:white;">HTML 다운로드</button>
+    </div>
+
+    <div id="game-wrapper">
+        <div id="game-container">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+            
+            <!-- 퀘스트 목표 -->
+            <div id="quest-box" class="ui-element">
+                [퀘스트] 전기 볼트(Z키)로 슬라임 처치 (<span id="quest-count">0</span>/3)
+            </div>
+
+            <!-- 비디제틱 HUD -->
+            <div id="hud-top-left" class="ui-element">
+                <div>❤️ 체력: <div class="bar-container"><div id="hp-fill" class="bar-fill"></div></div></div>
+                <div>💧 정수: <span id="mana-text">80 / 100</span></div>
+                <div>🪙 골드: <span id="gold-text">1,250 G</span></div>
+            </div>
+
+            <div id="hud-top-right" class="ui-element">
+                <div>⚡ 탄약: <div class="bar-container"><div id="ammo-fill" class="bar-fill"></div></div></div>
+                <div>✨ 경험치: <div class="bar-container"><div id="exp-fill" class="bar-fill"></div></div></div>
+                <div id="fps-display" style="color: #00ff00;">FPS: 60</div>
+                <div id="depth-display" style="color: #66ffff;">Z-Depth: 0.50</div>
+            </div>
+
+            <!-- 실시간 충돌 알고리즘 상태 표시 배너 -->
+            <div id="collision-banner" class="ui-element">
+                <div id="col-status-title" style="color:#00a8ff;">[현재 모드: AABB 사각형 충돌]</div>
+                <div id="col-status-desc">대기 중 - 오브젝트나 장애물에 다가가 보세요.</div>
+            </div>
+
+            <!-- 미니맵 -->
+            <div id="minimap">
+                <canvas id="minimapCanvas" width="115" height="115"></canvas>
+            </div>
+        </div>
+
+        <!-- 우측 패널: Z-Buffer 모니터 & 충돌 알고리즘 설명 -->
+        <div id="side-panel">
+            <h4>실시간 깊이 버퍼 (Z-Buffer)</h4>
+            <canvas id="zbufferCanvas" width="206" height="128"></canvas>
+            
+            <div class="info-card" id="algo-info-card">
+                <strong>AABB (Axis-Aligned Bounding Box)</strong><br>
+                • 두 사각형(min/max X, Y)으로 빠르게 물리 충돌 계산.<br>
+                • 한계: 속도가 너무 빠르거나(터널링) 얇은 벽/회전된 물체에서 오차 발생.
+            </div>
+
+            <div class="info-card">
+                <strong>테스트 가이드:</strong><br>
+                • <b>AABB:</b> 나무/바위의 사각 박스 기준 충돌<br>
+                • <b>원 충돌:</b> 둥근 바위/슬라임 모서리에서 억울한 판정 방지 (반지름 합 공식)<br>
+                • <b>SAT:</b> 회전하는 다각형 장애물의 분리축 투영(cos/sin 삼각함수) 정밀 충돌
+            </div>
+        </div>
+    </div>
+
+    <div id="guide-text">조작법: 방향키(←, →) 좌우 | (↑, ↓) 깊이(Z축) 앞뒤 | 스페이스바(Space) 점프 | Z키 전기 공격 | T키 고속 이동(터널링 테스트)</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const mCtx = minimapCanvas.getContext('2d');
+    const zbCanvas = document.getElementById('zbufferCanvas');
+    const zbCtx = zbCanvas.getContext('2d');
+
+    let graphicsMode = 'raster';
+    let uiType = 'non-diegetic';
+    let collisionMode = 'AABB'; // 'AABB', 'CIRCLE', 'SAT'
+    let showHitbox = true;
+    let showZBufferMain = false;
+    let fps = 60;
+    let frameCount = 0;
+    let lastFpsUpdate = performance.now();
+
+    const MIN_GROUND_Y = 275;
+    const MAX_GROUND_Y = 455;
+
+    let player = {
+        x: 95,
+        groundY: 365,
+        jumpY: 0,
+        vy: 0,
+        width: 64,
+        height: 64,
+        speed: 4,
+        hp: 85,
+        maxHp: 100,
+        ammo: 90,
+        maxAmmo: 100,
+        gold: 1250,
+        exp: 45,
+        dir: 1,
+        angle: 0,
+        isColliding: false,
+        collidedWith: ''
+    };
+
+    // 다양한 형태의 월드 장애물 (사각형 나무, 둥근 바위, 회전하는 다각형 크리스탈, 얇은 벽)
+    let obstacles = [
+        { id: '나무(사각형)', type: 'tree', x: 220, groundY: 345, width: 64, height: 120, angle: 0, rotSpeed: 0 },
+        { id: '둥근 바위(원형)', type: 'rock', x: 380, groundY: 395, width: 72, height: 72, angle: 0, rotSpeed: 0 },
+        { id: '회전 크리스탈(다각형)', type: 'crystal', x: 540, groundY: 350, width: 68, height: 68, angle: 0.4, rotSpeed: 0.025 },
+        { id: '얇은 유리벽', type: 'thinwall', x: 690, groundY: 385, width: 10, height: 95, angle: 0, rotSpeed: 0 }
+    ];
+
+    let bullets = [];
+    let enemy = { id: '야생 슬라임', x: 460, groundY: 330, width: 52, height: 52, hp: 100, maxHp: 100, alive: true, angle: 0 };
+    let questKills = 0;
+
+    let keys = {};
+    window.addEventListener('keydown', e => {
+        keys[e.code] = true;
+        if (e.code === 'KeyZ' && player.ammo >= 10) {
+            player.ammo -= 10;
+            bullets.push({
+                x: player.dir === 1 ? player.x + 50 : player.x - 10,
+                groundY: player.groundY,
+                jumpY: player.jumpY,
+                vx: player.dir * 9
+            });
+        }
+    });
+    window.addEventListener('keyup', e => keys[e.code] = false);
+
+    function setGraphicsMode(mode) {
+        graphicsMode = mode;
+        document.getElementById('btn-raster').classList.toggle('active', mode === 'raster');
+        document.getElementById('btn-vector').classList.toggle('active', mode === 'vector');
+    }
+
+    function setUIType(type) {
+        uiType = type;
+        ['non-diegetic', 'diegetic', 'spatial', 'meta'].forEach(t => {
+            document.getElementById('btn-' + t).classList.toggle('active', t === type);
+        });
+        const hudTL = document.getElementById('hud-top-left');
+        const hudTR = document.getElementById('hud-top-right');
+        hudTL.style.display = (type === 'non-diegetic') ? 'flex' : 'none';
+        hudTR.style.display = (type === 'non-diegetic') ? 'flex' : 'none';
+    }
+
+    function setCollisionMode(mode) {
+        collisionMode = mode;
+        document.getElementById('btn-col-aabb').classList.toggle('active', mode === 'AABB');
+        document.getElementById('btn-col-circle').classList.toggle('active', mode === 'CIRCLE');
+        document.getElementById('btn-col-sat').classList.toggle('active', mode === 'SAT');
+
+        const titleEl = document.getElementById('col-status-title');
+        const cardEl = document.getElementById('algo-info-card');
+
+        if (mode === 'AABB') {
+            titleEl.innerText = '[현재 모드: AABB 사각형 충돌]';
+            cardEl.innerHTML = `<strong>AABB (Axis-Aligned Bounding Box)</strong><br>
+                • 축에 정렬된 두 사각형의 X, Y 겹침을 빠르게 검사.<br>
+                • 한계: <b>T키(초고속 이동)</b>로 얇은 벽을 지나가면 터널링(관통) 현상 발생 가능!`;
+        } else if (mode === 'CIRCLE') {
+            titleEl.innerText = '[현재 모드: 원 충돌 (반지름 거리 공식)]';
+            cardEl.innerHTML = `<strong>원 충돌 (Circle Collision)</strong><br>
+                • 두 중심점 거리 $d = \sqrt{(x_2-x_1)^2 + (y_2-y_1)^2}$ 와 반지름 합 $(r_1 + r_2)$ 비교.<br>
+                • 장점: 둥근 바위/슬라임 모서리에서 사각형(AABB)처럼 허공에 부딪히는 억울한 판정 해소.`;
+        } else if (mode === 'SAT') {
+            titleEl.innerText = '[현재 모드: SAT (분리축 이론 + 삼각함수)]';
+            cardEl.innerHTML = `<strong>SAT (Separating Axis Theorem)</strong><br>
+                • 회전 각도($\theta$)에 대해 $\cos\theta, \sin\theta$ 삼각함수로 틀어진 축(법선 벡터)을 계산.<br>
+                • 모든 분리축에 다각형 꼭짓점을 투영(내적)하여 회전 물체도 빈틈없이 정밀 판정.`;
+        }
+    }
+
+    function toggleHitbox() {
+        showHitbox = !showHitbox;
+        document.getElementById('btn-hitbox').classList.toggle('active', showHitbox);
+    }
+
+    function toggleZBufferOverlay() {
+        showZBufferMain = !showZBufferMain;
+        document.getElementById('btn-zview').classList.toggle('active', showZBufferMain);
+    }
+
+    const pikaImg = new Image();
+    pikaImg.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACrUlEQVR4nO2avU4jMRCAB4Kg2UCRLnRIwBvAgSiuhhYooEBUSKnuAVKmRaKKdCUFFEDLSdddgfh7ACRAIFGQjoJAwwkUimgi7eDZWWdtluD5mihee9fyfB7bm/S9PO60IGD68+5A3ugA5N2BvNEByLsDeTMgVSiNbhjLH+5/J9aj16X7cXD3cUXwBvTRfYBthPLClRnBG9CzA1Aa3XBia88OgCs6OcDX3L+em09Vb/zoj5fnU2juUAOiKHJ6GvxbKFnVH5uZNpb7NgJNUANcGWAbeQ404rNyQvAGiGcBCVeRp+Dq4duE4A3InAN8GUBXB1cmHG49x76rAfQ0eLq/Gquw8CsyNsQ5enty5qlrbbKaQCOO/FjaAQA1QF4FcAQ5E3yDhnE7RoSLtETwBnRWgafnJwAA+P+4CwAfcwFl4mA59t13LnjdvHNyH5z7iBpA9wF4SpIMQHyb4CvygyMrAKAG8KsAjlhaE3qFzpuvqP0ZvAHsWSDte3c0xHUu8DX36btPNSDraZCuGtQECmcGjTiNXFa4t95qABrQaDSsGpbLZWM5tyfnzLha3DOWowG+f6tUA5rNppO3wtQIuopI+wkpW9saykH7qQZ0mwM4uNyQdl/hK/IcagC3D6hUKsYG1WrV6gHF4WL7Mypatcsa+Vqtlni9Xq8DgBog7wR95wbfz5X6oQakPQtwOQFJmxs4E2wjLs1xBOc6hxqwfnFhNGB/aiqxYbdz1JUBHLarjhowW79pAQBM/nwxVpBMsN0vpDWAm+PSnLZFDUADKNQIyYSvytL5eeJ1NYAzAOk2N3wWUoSRy39DxnI1AKavYgbMrhUSG3BG5A0XYeR4+81YrgZQAyiSEbZQg6TIZYWLPBK8Aan/KSqNJJpC630sj0dcuq9vgjdAzAHfneANeAc3qwhT+BSGKAAAAABJRU5ErkJggg==";
+
+    function getNormalizedDepth(groundY) {
+        return Math.max(0, Math.min(1, (groundY - MIN_GROUND_Y) / (MAX_GROUND_Y - MIN_GROUND_Y)));
+    }
+
+    function getPerspectiveScale(groundY) {
+        const z = getNormalizedDepth(groundY);
+        return 0.82 + z * 0.36;
+    }
+
+    // ==========================================
+    // 1. AABB 충돌 알고리즘 (사각형 두 개 비교)
+    // ==========================================
+    function checkAABB(rectA, rectB) {
+        return (
+            rectA.x < rectB.x + rectB.w &&
+            rectA.x + rectA.w > rectB.x &&
+            rectA.y < rectB.y + rectB.h &&
+            rectA.y + rectA.h > rectB.y
+        );
+    }
+
+    // ==========================================
+    // 2. 원 충돌 알고리즘 (반지름 거리 공식)
+    // ==========================================
+    function checkCircle(cA, cB) {
+        const dx = cA.cx - cB.cx;
+        const dy = cA.cy - cB.cy;
+        const distance = Math.hypot(dx, dy); // sqrt(dx^2 + dy^2)
+        return distance < (cA.r + cB.r);
+    }
+
+    // ==========================================
+    // 3. SAT (Separating Axis Theorem) 충돌 알고리즘
+    //    삼각함수(cos, sin)로 회전된 다각형 꼭짓점 & 법선 축 계산
+    // ==========================================
+    function getRotatedPolygonVertices(cx, cy, w, h, angle) {
+        const hw = w / 2;
+        const hh = h / 2;
+        const localCorners = [
+            { x: -hw, y: -hh },
+            { x:  hw, y: -hh },
+            { x:  hw, y:  hh },
+            { x: -hw, y:  hh }
+        ];
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+        return localCorners.map(p => ({
+            x: cx + (p.x * cosA - p.y * sinA),
+            y: cy + (p.x * sinA + p.y * cosA)
+        }));
+    }
+
+    function getAxes(vertices) {
+        const axes = [];
+        for (let i = 0; i < vertices.length; i++) {
+            const p1 = vertices[i];
+            const p2 = vertices[(i + 1) % vertices.length];
+            const edgeX = p2.x - p1.x;
+            const edgeY = p2.y - p1.y;
+            // 수직 법선 벡터 (Normal Axis)
+            const len = Math.hypot(edgeX, edgeY) || 1;
+            axes.push({ x: -edgeY / len, y: edgeX / len });
+        }
+        return axes;
+    }
+
+    function projectPolygon(vertices, axis) {
+        let min = Infinity;
+        let max = -Infinity;
+        for (const v of vertices) {
+            const proj = v.x * axis.x + v.y * axis.y; // 내적(Dot Product) 투영
+            if (proj < min) min = proj;
+            if (proj > max) max = proj;
+        }
+        return { min, max };
+    }
+
+    function checkSAT(polyA, polyB) {
+        const axes = [...getAxes(polyA), ...getAxes(polyB)];
+        for (const axis of axes) {
+            const pA = projectPolygon(polyA, axis);
+            const pB = projectPolygon(polyB, axis);
+            // 단 하나의 분리축이라도 겹치지 않으면 충돌하지 않음
+            if (pA.max < pB.min || pB.max < pA.min) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // 엔티티의 화면상 히트박스 정보 추출
+    function getEntityCollider(x, groundY, jumpY, w, h, angle) {
+        const pScale = getPerspectiveScale(groundY);
+        const drawW = w * pScale;
+        const drawH = h * pScale;
+        const drawX = x;
+        const drawY = groundY - drawH + jumpY;
+        const cx = drawX + drawW / 2;
+        const cy = drawY + drawH / 2;
+        const r = Math.min(drawW, drawH) * 0.45;
+        return {
+            x: drawX, y: drawY, w: drawW, h: drawH,
+            cx, cy, r, angle,
+            groundY
+        };
+    }
+
+    function update() {
+        // 장애물 회전 업데이트 (SAT 테스트용)
+        obstacles.forEach(obs => {
+            obs.angle += obs.rotSpeed;
+        });
+
+        // T키를 누르면 초고속 이동 (AABB 터널링 한계 시연용)
+        const currentSpeed = keys['KeyT'] ? 22 : player.speed;
+
+        let prevX = player.x;
+        let prevGroundY = player.groundY;
+
+        if (keys['ArrowLeft'] || keys['KeyA']) { player.x -= currentSpeed; player.dir = -1; }
+        if (keys['ArrowRight'] || keys['KeyD']) { player.x += currentSpeed; player.dir = 1; }
+        if (keys['ArrowUp'] || keys['KeyW']) { player.groundY -= player.speed * 0.7; }
+        if (keys['ArrowDown'] || keys['KeyS']) { player.groundY += player.speed * 0.7; }
+
+        // SAT 모드일 때는 피카츄도 살짝 기울어지며 회전축 테스트 가능
+        if (collisionMode === 'SAT' && (keys['ArrowLeft'] || keys['ArrowRight'])) {
+            player.angle = player.dir * 0.18;
+        } else {
+            player.angle = 0;
+        }
+
+        player.x = Math.max(10, Math.min(canvas.width - player.width - 10, player.x));
+        player.groundY = Math.max(MIN_GROUND_Y, Math.min(MAX_GROUND_Y, player.groundY));
+
+        if (keys['Space'] && player.jumpY === 0) {
+            player.vy = -11;
+        }
+        player.vy += 0.6;
+        player.jumpY += player.vy;
+        if (player.jumpY >= 0) {
+            player.jumpY = 0;
+            player.vy = 0;
+        }
+
+        if (player.ammo < player.maxAmmo) player.ammo += 0.06;
+
+        // ==========================================
+        // 플레이어 vs 월드 오브젝트 충돌 검사 (Z깊이 + 선택된 충돌 알고리즘)
+        // ==========================================
+        player.isColliding = false;
+        player.collidedWith = '';
+
+        const pCol = getEntityCollider(player.x, player.groundY, player.jumpY, player.width, player.height, player.angle);
+
+        const targets = [...obstacles];
+        if (enemy.alive) targets.push(enemy);
+
+        for (const obj of targets) {
+            // 2.5D 깊이 버퍼(Z축)가 비슷한 선상(차이 26px 이내)에 있을 때만 물리 충돌 체크
+            if (Math.abs(player.groundY - obj.groundY) > 26) continue;
+
+            const oCol = getEntityCollider(obj.x, obj.groundY, 0, obj.width, obj.height, obj.angle || 0);
+            let hit = false;
+
+            if (collisionMode === 'AABB') {
+                hit = checkAABB(pCol, oCol);
+            } else if (collisionMode === 'CIRCLE') {
+                hit = checkCircle(pCol, oCol);
+            } else if (collisionMode === 'SAT') {
+                const polyA = getRotatedPolygonVertices(pCol.cx, pCol.cy, pCol.w, pCol.h, pCol.angle);
+                const polyB = getRotatedPolygonVertices(oCol.cx, oCol.cy, oCol.w, oCol.h, oCol.angle);
+                hit = checkSAT(polyA, polyB);
+            }
+
+            if (hit) {
+                player.isColliding = true;
+                player.collidedWith = obj.id;
+                // 물리적 밀어내기 (겹침 방지)
+                player.x = prevX;
+                player.groundY = prevGroundY;
+                break;
+            }
+        }
+
+        // 상태 배너 텍스트 업데이트
+        const descEl = document.getElementById('col-status-desc');
+        if (player.isColliding) {
+            descEl.innerHTML = `<span style="color:#ff5555;">💥 충돌 감지! [${player.collidedWith}]</span> (알고리즘: ${collisionMode})`;
+        } else if (keys['KeyT'] && collisionMode === 'AABB') {
+            descEl.innerHTML = `<span style="color:#ffcc00;">⚡ 초고속 이동(T키) 중: 얇은 벽을 AABB가 놓쳐 관통(터널링)할 수 있습니다!</span>`;
+        } else {
+            descEl.innerText = '충돌 없음 - 같은 Z깊이(위/아래 키)에서 장애물에 접근해 보세요.';
+        }
+
+        // 전기 탄환 업데이트 및 선택된 충돌 알고리즘으로 적 피격 판정
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            let b = bullets[i];
+            b.x += b.vx;
+            if (enemy.alive && Math.abs(b.groundY - enemy.groundY) < 28) {
+                const pScale = getPerspectiveScale(b.groundY);
+                const bY = b.groundY - 30 * pScale + b.jumpY;
+                const bR = 7 * pScale;
+                const eCol = getEntityCollider(enemy.x, enemy.groundY, 0, enemy.width, enemy.height, 0);
+
+                let bulletHit = false;
+                if (collisionMode === 'AABB') {
+                    bulletHit = checkAABB({ x: b.x - bR, y: bY - bR, w: bR*2, h: bR*2 }, eCol);
+                } else if (collisionMode === 'CIRCLE') {
+                    bulletHit = checkCircle({ cx: b.x, cy: bY, r: bR }, eCol);
+                } else {
+                    const polyB = getRotatedPolygonVertices(b.x, bY, bR*2, bR*2, 0);
+                    const polyE = getRotatedPolygonVertices(eCol.cx, eCol.cy, eCol.w, eCol.h, 0);
+                    bulletHit = checkSAT(polyB, polyE);
+                }
+
+                if (bulletHit) {
+                    enemy.hp -= 35;
+                    bullets.splice(i, 1);
+                    if (enemy.hp <= 0) {
+                        enemy.alive = false;
+                        questKills = Math.min(3, questKills + 1);
+                        player.gold += 150;
+                        player.exp = Math.min(100, player.exp + 25);
+                        document.getElementById('quest-count').innerText = questKills;
+                        document.getElementById('gold-text').innerText = player.gold.toLocaleString() + ' G';
+                        setTimeout(() => {
+                            enemy.hp = 100;
+                            enemy.groundY = MIN_GROUND_Y + Math.random() * (MAX_GROUND_Y - MIN_GROUND_Y);
+                            enemy.alive = true;
+                        }, 1400);
+                    }
+                    continue;
+                }
+            }
+            if (b.x < 0 || b.x > canvas.width) bullets.splice(i, 1);
+        }
+
+        const currentZ = getNormalizedDepth(player.groundY);
+        document.getElementById('depth-display').innerText = `Z-Depth: ${currentZ.toFixed(2)}`;
+    }
+
+    // 히트박스 시각화 헬퍼
+    function drawColliderDebug(targetCtx, col, isHit) {
+        if (!showHitbox) return;
+        targetCtx.save();
+        targetCtx.strokeStyle = isHit ? '#ff2222' : '#00ffcc';
+        targetCtx.lineWidth = isHit ? 2.5 : 1.5;
+        targetCtx.fillStyle = isHit ? 'rgba(255, 34, 34, 0.25)' : 'rgba(0, 255, 204, 0.1)';
+
+        if (collisionMode === 'AABB') {
+            targetCtx.fillRect(col.x, col.y, col.w, col.h);
+            targetCtx.strokeRect(col.x, col.y, col.w, col.h);
+        } else if (collisionMode === 'CIRCLE') {
+            targetCtx.beginPath();
+            targetCtx.arc(col.cx, col.cy, col.r, 0, Math.PI * 2);
+            targetCtx.fill();
+            targetCtx.stroke();
+        } else if (collisionMode === 'SAT') {
+            const verts = getRotatedPolygonVertices(col.cx, col.cy, col.w, col.h, col.angle);
+            targetCtx.beginPath();
+            targetCtx.moveTo(verts[0].x, verts[0].y);
+            for (let i = 1; i < verts.length; i++) {
+                targetCtx.lineTo(verts[i].x, verts[i].y);
+            }
+            targetCtx.closePath();
+            targetCtx.fill();
+            targetCtx.stroke();
+        }
+        targetCtx.restore();
+    }
+
+    function renderScene(targetCtx, w, h, isZBufferMode) {
+        const scaleX = w / canvas.width;
+        const scaleY = h / canvas.height;
+        targetCtx.save();
+        targetCtx.scale(scaleX, scaleY);
+
+        // 1. 배경
+        if (isZBufferMode) {
+            targetCtx.fillStyle = '#050505';
+            targetCtx.fillRect(0, 0, canvas.width, 260);
+            targetCtx.fillStyle = '#141414';
+            targetCtx.beginPath();
+            targetCtx.moveTo(0, 260); targetCtx.lineTo(180, 140); targetCtx.lineTo(380, 260);
+            targetCtx.moveTo(300, 260); targetCtx.lineTo(540, 120); targetCtx.lineTo(780, 260);
+            targetCtx.fill();
+        } else {
+            let skyGrad = targetCtx.createLinearGradient(0, 0, 0, 260);
+            skyGrad.addColorStop(0, '#5dade2');
+            skyGrad.addColorStop(1, '#d6eaf8');
+            targetCtx.fillStyle = skyGrad;
+            targetCtx.fillRect(0, 0, canvas.width, 260);
+
+            targetCtx.fillStyle = '#5d6d7e';
+            targetCtx.beginPath();
+            targetCtx.moveTo(0, 260); targetCtx.lineTo(180, 140); targetCtx.lineTo(380, 260);
+            targetCtx.moveTo(300, 260); targetCtx.lineTo(540, 120); targetCtx.lineTo(780, 260);
+            targetCtx.fill();
+        }
+
+        // 2. 바닥 평면
+        let groundGrad = targetCtx.createLinearGradient(0, 260, 0, 500);
+        if (isZBufferMode) {
+            groundGrad.addColorStop(0, '#222222');
+            groundGrad.addColorStop(1, '#ffffff');
+        } else {
+            groundGrad.addColorStop(0, '#2e7d32');
+            groundGrad.addColorStop(1, '#66bb6a');
+        }
+        targetCtx.fillStyle = groundGrad;
+        targetCtx.fillRect(0, 260, canvas.width, 240);
+
+        if (!isZBufferMode) {
+            targetCtx.strokeStyle = 'rgba(255,255,255,0.15)';
+            targetCtx.lineWidth = 1;
+            for (let gy = 280; gy <= 480; gy += 35) {
+                targetCtx.beginPath();
+                targetCtx.moveTo(0, gy);
+                targetCtx.lineTo(canvas.width, gy);
+                targetCtx.stroke();
+            }
+        }
+
+        // 3. 깊이 버퍼(Z-Buffer) 정렬
+        let renderList = [];
+        obstacles.forEach(obs => renderList.push({ kind: 'obstacle', data: obs, zOrder: obs.groundY }));
+        if (enemy.alive) renderList.push({ kind: 'enemy', data: enemy, zOrder: enemy.groundY });
+        renderList.push({ kind: 'player', data: player, zOrder: player.groundY });
+        bullets.forEach(b => renderList.push({ kind: 'bullet', data: b, zOrder: b.groundY }));
+
+        renderList.sort((a, b) => a.zOrder - b.zOrder);
+
+        // 4. 렌더링
+        renderList.forEach(item => {
+            const zNorm = getNormalizedDepth(item.zOrder);
+            const pScale = getPerspectiveScale(item.zOrder);
+            const grayVal = Math.floor(55 + zNorm * 200);
+            const zColor = `rgb(${grayVal}, ${grayVal}, ${grayVal})`;
+
+            if (item.kind === 'obstacle') {
+                const obs = item.data;
+                const col = getEntityCollider(obs.x, obs.groundY, 0, obs.width, obs.height, obs.angle);
+
+                if (isZBufferMode) {
+                    targetCtx.save();
+                    targetCtx.translate(col.cx, col.cy);
+                    targetCtx.rotate(obs.angle);
+                    targetCtx.fillStyle = zColor;
+                    targetCtx.fillRect(-col.w/2, -col.h/2, col.w, col.h);
+                    targetCtx.restore();
+                } else {
+                    targetCtx.fillStyle = 'rgba(0,0,0,0.25)';
+                    targetCtx.beginPath();
+                    targetCtx.ellipse(col.cx, obs.groundY, col.w*0.45, 7*pScale, 0, 0, Math.PI*2);
+                    targetCtx.fill();
+
+                    if (obs.type === 'tree') {
+                        targetCtx.fillStyle = '#6d4c41';
+                        targetCtx.fillRect(col.x + col.w*0.35, col.y + col.h*0.45, col.w*0.3, col.h*0.55);
+                        targetCtx.fillStyle = '#1b5e20';
+                        targetCtx.beginPath();
+                        targetCtx.arc(col.cx, col.y + col.h*0.35, col.w*0.48, 0, Math.PI*2);
+                        targetCtx.fill();
+                    } else if (obs.type === 'rock') {
+                        targetCtx.fillStyle = '#78909c';
+                        targetCtx.beginPath();
+                        targetCtx.arc(col.cx, col.cy, col.r, 0, Math.PI*2);
+                        targetCtx.fill();
+                        targetCtx.strokeStyle = '#37474f';
+                        targetCtx.lineWidth = 2;
+                        targetCtx.stroke();
+                    } else if (obs.type === 'crystal') {
+                        targetCtx.save();
+                        targetCtx.translate(col.cx, col.cy);
+                        targetCtx.rotate(obs.angle);
+                        targetCtx.fillStyle = '#00bcd4';
+                        targetCtx.fillRect(-col.w/2, -col.h/2, col.w, col.h);
+                        targetCtx.strokeStyle = '#e0f7fa';
+                        targetCtx.lineWidth = 2;
+                        targetCtx.strokeRect(-col.w/2, -col.h/2, col.w, col.h);
+                        targetCtx.restore();
+                    } else if (obs.type === 'thinwall') {
+                        targetCtx.fillStyle = 'rgba(200, 240, 255, 0.75)';
+                        targetCtx.fillRect(col.x, col.y, col.w, col.h);
+                        targetCtx.strokeStyle = '#0288d1';
+                        targetCtx.lineWidth = 1.5;
+                        targetCtx.strokeRect(col.x, col.y, col.w, col.h);
+                    }
+
+                    drawColliderDebug(targetCtx, col, player.isColliding && player.collidedWith === obs.id);
+                }
+            } else if (item.kind === 'enemy') {
+                const en = item.data;
+                const col = getEntityCollider(en.x, en.groundY, 0, en.width, en.height, 0);
+
+                if (isZBufferMode) {
+                    targetCtx.fillStyle = zColor;
+                    targetCtx.fillRect(col.x, col.y, col.w, col.h);
+                } else {
+                    targetCtx.fillStyle = 'rgba(0,0,0,0.25)';
+                    targetCtx.beginPath();
+                    targetCtx.ellipse(col.cx, en.groundY, col.w*0.45, 7*pScale, 0, 0, Math.PI*2);
+                    targetCtx.fill();
+
+                    if (graphicsMode === 'raster') {
+                        targetCtx.fillStyle = '#8e24aa';
+                        targetCtx.fillRect(col.x, col.y, col.w, col.h);
+                        targetCtx.fillStyle = '#fff';
+                        targetCtx.fillRect(col.x + col.w*0.2, col.y + col.h*0.25, 7*pScale, 7*pScale);
+                        targetCtx.fillRect(col.x + col.w*0.6, col.y + col.h*0.25, 7*pScale, 7*pScale);
+                    } else {
+                        targetCtx.fillStyle = '#8e24aa';
+                        targetCtx.beginPath();
+                        targetCtx.arc(col.cx, col.cy, col.r, 0, Math.PI*2);
+                        targetCtx.fill();
+                        targetCtx.strokeStyle = '#222';
+                        targetCtx.lineWidth = 2;
+                        targetCtx.stroke();
+                    }
+                    drawColliderDebug(targetCtx, col, player.isColliding && player.collidedWith === en.id);
+                }
+            } else if (item.kind === 'player') {
+                const p = item.data;
+                const col = getEntityCollider(p.x, p.groundY, p.jumpY, p.width, p.height, p.angle);
+
+                if (isZBufferMode) {
+                    targetCtx.fillStyle = zColor;
+                    targetCtx.fillRect(col.x, col.y, col.w, col.h);
+                } else {
+                    const shadowScale = Math.max(0.4, 1 + p.jumpY / 150);
+                    targetCtx.fillStyle = 'rgba(0,0,0,0.3)';
+                    targetCtx.beginPath();
+                    targetCtx.ellipse(col.cx, p.groundY, col.w*0.4*shadowScale, 7*pScale*shadowScale, 0, 0, Math.PI*2);
+                    targetCtx.fill();
+
+                    targetCtx.save();
+                    targetCtx.translate(col.cx, col.cy);
+                    targetCtx.rotate(p.angle);
+
+                    if (graphicsMode === 'raster') {
+                        targetCtx.imageSmoothingEnabled = false;
+                        if (pikaImg.complete) {
+                            targetCtx.drawImage(pikaImg, -col.w/2, -col.h/2, col.w, col.h);
+                        }
+                    } else {
+                        targetCtx.imageSmoothingEnabled = true;
+                        targetCtx.fillStyle = '#FFD700';
+                        targetCtx.beginPath();
+                        targetCtx.arc(0, 0, col.w*0.4, 0, Math.PI*2);
+                        targetCtx.fill();
+                        targetCtx.lineWidth = 2.5;
+                        targetCtx.strokeStyle = '#333';
+                        targetCtx.stroke();
+                        targetCtx.fillStyle = '#ff3333';
+                        targetCtx.beginPath();
+                        targetCtx.arc(-col.w*0.18, col.h*0.08, 4.5*pScale, 0, Math.PI*2);
+                        targetCtx.arc(col.w*0.18, col.h*0.08, 4.5*pScale, 0, Math.PI*2);
+                        targetCtx.fill();
+                    }
+                    targetCtx.restore();
+
+                    drawColliderDebug(targetCtx, col, p.isColliding);
+                }
+            } else if (item.kind === 'bullet') {
+                const b = item.data;
+                const drawY = b.groundY - 30 * pScale + b.jumpY;
+                targetCtx.fillStyle = isZBufferMode ? zColor : '#ffff00';
+                targetCtx.beginPath();
+                targetCtx.arc(b.x, drawY, 7 * pScale, 0, Math.PI * 2);
+                targetCtx.fill();
+            }
+        });
+
+        targetCtx.restore();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        renderScene(ctx, canvas.width, canvas.height, showZBufferMain);
+
+        zbCtx.clearRect(0, 0, zbCanvas.width, zbCanvas.height);
+        renderScene(zbCtx, zbCanvas.width, zbCanvas.height, true);
+
+        if (!showZBufferMain) {
+            const pScale = getPerspectiveScale(player.groundY);
+            const drawW = player.width * pScale;
+            const drawH = player.height * pScale;
+            const drawY = player.groundY - drawH + player.jumpY;
+
+            if (uiType === 'diegetic') {
+                ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                ctx.fillRect(player.x - 10, drawY + 8, 7, drawH * 0.7);
+                ctx.fillStyle = '#33ccff';
+                let ammoH = (player.ammo / player.maxAmmo) * (drawH * 0.7);
+                ctx.fillRect(player.x - 10, drawY + 8 + (drawH * 0.7 - ammoH), 7, ammoH);
+            } else if (uiType === 'spatial') {
+                ctx.fillStyle = 'rgba(0,0,0,0.65)';
+                ctx.fillRect(player.x, drawY - 16, drawW, 7);
+                ctx.fillStyle = '#ff3333';
+                ctx.fillRect(player.x, drawY - 16, (player.hp / player.maxHp) * drawW, 7);
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 11px Malgun Gothic';
+                ctx.fillText(`피카츄 Z:${getNormalizedDepth(player.groundY).toFixed(2)}`, player.x - 4, drawY - 22);
+            } else if (uiType === 'meta') {
+                let grad = ctx.createRadialGradient(400, 250, 240, 400, 250, 450);
+                grad.addColorStop(0, 'rgba(255, 0, 0, 0)');
+                grad.addColorStop(1, 'rgba(255, 0, 0, 0.45)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ffcccc';
+                ctx.font = 'bold 15px Malgun Gothic';
+                ctx.fillText('⚠️ 메타 UI 활성화: 화면 테두리 위험 비네팅 효과', 235, 75);
+            }
+        }
+
+        drawMinimap();
+    }
+
+    function drawMinimap() {
+        mCtx.clearRect(0, 0, minimapCanvas.width, minimapCanvas.height);
+        mCtx.fillStyle = '#0d260d';
+        mCtx.fillRect(0, 0, minimapCanvas.width, minimapCanvas.height);
+
+        obstacles.forEach(obs => {
+            let ox = (obs.x / canvas.width) * minimapCanvas.width;
+            let oz = getNormalizedDepth(obs.groundY) * minimapCanvas.height;
+            mCtx.fillStyle = obs.type === 'tree' ? '#2e7d32' : (obs.type === 'crystal' ? '#00bcd4' : '#78909c');
+            mCtx.fillRect(ox - 4, oz - 4, 8, 8);
+        });
+
+        if (enemy.alive) {
+            let ex = (enemy.x / canvas.width) * minimapCanvas.width;
+            let ez = getNormalizedDepth(enemy.groundY) * minimapCanvas.height;
+            mCtx.fillStyle = '#cc66ff';
+            mCtx.fillRect(ex - 4, ez - 4, 8, 8);
+        }
+
+        let mx = (player.x / canvas.width) * minimapCanvas.width;
+        let mz = getNormalizedDepth(player.groundY) * minimapCanvas.height;
+        mCtx.fillStyle = '#ffcc00';
+        mCtx.beginPath();
+        mCtx.arc(mx, mz, 5, 0, Math.PI * 2);
+        mCtx.fill();
+
+        mCtx.fillStyle = 'rgba(255,255,255,0.7)';
+        mCtx.font = '10px sans-serif';
+        mCtx.fillText('X-Z 레이더', 33, 12);
+    }
+
+    function updateHUDValues() {
+        document.getElementById('hp-fill').style.width = player.hp + '%';
+        document.getElementById('ammo-fill').style.width = (player.ammo / player.maxAmmo) * 100 + '%';
+        document.getElementById('exp-fill').style.width = player.exp + '%';
+    }
+
+    function gameLoop(timestamp) {
+        frameCount++;
+        if (timestamp - lastFpsUpdate >= 1000) {
+            fps = frameCount;
+            frameCount = 0;
+            lastFpsUpdate = timestamp;
+            document.getElementById('fps-display').innerText = `FPS: ${fps}`;
+        }
+
+        update();
+        draw();
+        updateHUDValues();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function downloadHTML() {
+        const htmlContent = document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'pikachu_2d_game_collision.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>

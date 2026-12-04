@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>피카츄 2.5D 깊이 버퍼(Z-Buffer) 게임 & UI 시스템</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #121212;
+            color: #ffffff;
+            font-family: 'Malgun Gothic', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        #controls {
+            margin-bottom: 12px;
+            background: #252525;
+            padding: 12px 18px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 860px;
+        }
+        button {
+            padding: 7px 11px;
+            background-color: #ffcc00;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #1a1a1a;
+            font-size: 12.5px;
+            transition: background 0.2s, transform 0.1s;
+        }
+        button:hover {
+            background-color: #ffd633;
+        }
+        button:active {
+            transform: scale(0.97);
+        }
+        button.active {
+            background-color: #ff5500;
+            color: #fff;
+        }
+        #game-wrapper {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+        #game-container {
+            position: relative;
+            width: 800px;
+            height: 500px;
+            background: #87CEEB;
+            overflow: hidden;
+            border: 4px solid #fff;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+        }
+        canvas {
+            display: block;
+        }
+        .ui-element {
+            position: absolute;
+            font-size: 13.5px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px #000;
+            pointer-events: none;
+        }
+        #hud-top-left { top: 15px; left: 15px; display: flex; flex-direction: column; gap: 6px; }
+        #hud-top-right { top: 15px; right: 15px; text-align: right; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+        #minimap {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            width: 120px;
+            height: 120px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #ffcc00;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .bar-container {
+            width: 140px;
+            height: 13px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid #fff;
+            border-radius: 3px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .bar-fill {
+            height: 100%;
+            width: 100%;
+            transition: width 0.2s;
+        }
+        #hp-fill { background-color: #ff3333; }
+        #ammo-fill { background-color: #33ccff; }
+        #exp-fill { background-color: #33cc33; width: 45%; }
+        
+        #quest-box {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.75);
+            padding: 7px 14px;
+            border-radius: 6px;
+            border: 1px solid #ffcc00;
+            text-align: center;
+        }
+        #zbuffer-panel {
+            width: 220px;
+            background: #252525;
+            border: 2px solid #555;
+            border-radius: 8px;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        #zbuffer-panel h4 {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            color: #ffcc00;
+            text-align: center;
+        }
+        #zbuffer-panel p {
+            font-size: 12px;
+            color: #ccc;
+            margin: 6px 0;
+            line-height: 1.4;
+        }
+        #zbufferCanvas {
+            width: 196px;
+            height: 122px;
+            border: 1px solid #777;
+            background: #000;
+            margin-bottom: 6px;
+        }
+        #guide-text {
+            margin-top: 10px;
+            font-size: 13px;
+            color: #ddd;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="controls">
+        <button id="btn-raster" class="active" onclick="setGraphicsMode('raster')">래스터(픽셀아트) 방식</button>
+        <button id="btn-vector" onclick="setGraphicsMode('vector')">벡터 방식</button>
+        <button id="btn-non-diegetic" class="active" onclick="setUIType('non-diegetic')">비디제틱 UI</button>
+        <button id="btn-diegetic" onclick="setUIType('diegetic')">디제틱 UI</button>
+        <button id="btn-spatial" onclick="setUIType('spatial')">공간형 UI</button>
+        <button id="btn-meta" onclick="setUIType('meta')">메타 UI</button>
+        <button id="btn-zview" onclick="toggleZBufferOverlay()">화면 깊이 버퍼(Z-Buffer) 뷰 전환</button>
+        <button onclick="toggleFPS()">FPS 표시/숨김</button>
+        <button onclick="downloadHTML()" style="background-color:#4CAF50; color:white;">HTML 다운로드</button>
+    </div>
+
+    <div id="game-wrapper">
+        <div id="game-container">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+            
+            <!-- 퀘스트 목표 -->
+            <div id="quest-box" class="ui-element">
+                [퀘스트] 같은 깊이(Z)에서 전기 볼트(Z키)로 슬라임 처치 (<span id="quest-count">0</span>/3)
+            </div>
+
+            <!-- 비디제틱 HUD -->
+            <div id="hud-top-left" class="ui-element">
+                <div>❤️ 체력: <div class="bar-container"><div id="hp-fill" class="bar-fill"></div></div></div>
+                <div>💧 정수: <span id="mana-text">80 / 100</span></div>
+                <div>🪙 골드: <span id="gold-text">1,250 G</span></div>
+            </div>
+
+            <div id="hud-top-right" class="ui-element">
+                <div>⚡ 탄약: <div class="bar-container"><div id="ammo-fill" class="bar-fill"></div></div></div>
+                <div>✨ 경험치: <div class="bar-container"><div id="exp-fill" class="bar-fill"></div></div></div>
+                <div id="fps-display" style="color: #00ff00;">FPS: 60</div>
+                <div id="depth-display" style="color: #66ffff;">Z-Depth: 0.50</div>
+            </div>
+
+            <!-- 미니맵 (탑뷰 X-Z 평면) -->
+            <div id="minimap">
+                <canvas id="minimapCanvas" width="120" height="120"></canvas>
+            </div>
+        </div>
+
+        <!-- 실시간 깊이 버퍼(Z-Buffer) 시각화 패널 -->
+        <div id="zbuffer-panel">
+            <h4>실시간 깊이 버퍼 (Z-Buffer)</h4>
+            <canvas id="zbufferCanvas" width="200" height="125"></canvas>
+            <p><strong>흰색(밝음):</strong> 카메라와 가까움 (Z ≈ 1.0, 앞쪽 렌더링)</p>
+            <p><strong>검은색(어두움):</strong> 카메라와 멀음 (Z ≈ 0.0, 뒤쪽 렌더링)</p>
+            <p>위/아래 방향키(↑, ↓)로 피카츄를 나무나 바위 뒤/앞으로 이동시켜 깊이 정렬(Depth Sorting)을 확인하세요!</p>
+        </div>
+    </div>
+
+    <div id="guide-text">조작법: 방향키(←, →) 좌우 이동 | (↑, ↓) 깊이(Z축) 앞뒤 이동 | 스페이스바(Space) 점프 | Z키 전기 공격</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const mCtx = minimapCanvas.getContext('2d');
+    const zbCanvas = document.getElementById('zbufferCanvas');
+    const zbCtx = zbCanvas.getContext('2d');
+
+    let graphicsMode = 'raster';
+    let uiType = 'non-diegetic';
+    let showFPS = true;
+    let showZBufferMain = false; // 메인 화면 자체를 Z-Buffer로 볼지 여부
+    let fps = 60;
+    let frameCount = 0;
+    let lastFpsUpdate = performance.now();
+
+    // Z축(깊이) 범위: z는 0.0 (가장 먼 배경, y=270) ~ 1.0 (가장 가까운 전경, y=450)
+    const MIN_GROUND_Y = 275;
+    const MAX_GROUND_Y = 455;
+
+    let player = {
+        x: 120,
+        groundY: 365, // Z축 역할을 하는 바닥 기준 Y좌표
+        jumpY: 0,     // 점프 높이 오프셋 (음수면 위로 점프)
+        vy: 0,
+        width: 64,
+        height: 64,
+        speed: 4,
+        hp: 85,
+        maxHp: 100,
+        ammo: 90,
+        maxAmmo: 100,
+        gold: 1250,
+        exp: 45,
+        dir: 1
+    };
+
+    // 월드 내 정적/동적 오브젝트 (깊이 정렬 대상)
+    let obstacles = [
+        { type: 'tree', x: 240, groundY: 330, width: 70, height: 130 },
+        { type: 'rock', x: 430, groundY: 410, width: 75, height: 50 },
+        { type: 'tree', x: 650, groundY: 310, width: 70, height: 130 }
+    ];
+
+    let bullets = [];
+    let enemy = { x: 560, groundY: 375, width: 52, height: 52, hp: 100, maxHp: 100, alive: true };
+    let questKills = 0;
+
+    let keys = {};
+    window.addEventListener('keydown', e => {
+        keys[e.code] = true;
+        if (e.code === 'KeyZ' && player.ammo >= 10) {
+            player.ammo -= 10;
+            bullets.push({
+                x: player.dir === 1 ? player.x + 50 : player.x - 10,
+                groundY: player.groundY,
+                jumpY: player.jumpY,
+                vx: player.dir * 8
+            });
+        }
+    });
+    window.addEventListener('keyup', e => keys[e.code] = false);
+
+    function setGraphicsMode(mode) {
+        graphicsMode = mode;
+        document.getElementById('btn-raster').classList.toggle('active', mode === 'raster');
+        document.getElementById('btn-vector').classList.toggle('active', mode === 'vector');
+    }
+
+    function setUIType(type) {
+        uiType = type;
+        ['non-diegetic', 'diegetic', 'spatial', 'meta'].forEach(t => {
+            document.getElementById('btn-' + t).classList.toggle('active', t === type);
+        });
+
+        const hudTL = document.getElementById('hud-top-left');
+        const hudTR = document.getElementById('hud-top-right');
+        if (type === 'non-diegetic') {
+            hudTL.style.display = 'flex';
+            hudTR.style.display = 'flex';
+        } else {
+            hudTL.style.display = 'none';
+            hudTR.style.display = 'none';
+        }
+    }
+
+    function toggleZBufferOverlay() {
+        showZBufferMain = !showZBufferMain;
+        document.getElementById('btn-zview').classList.toggle('active', showZBufferMain);
+    }
+
+    function toggleFPS() {
+        showFPS = !showFPS;
+        document.getElementById('fps-display').style.display = showFPS ? 'block' : 'none';
+    }
+
+    const pikaImg = new Image();
+    pikaImg.src = "data:image/png;base64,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";
+
+    // 정규화된 깊이 값 계산 (0.0: 가장 멈 ~ 1.0: 가장 가까움)
+    function getNormalizedDepth(groundY) {
+        return Math.max(0, Math.min(1, (groundY - MIN_GROUND_Y) / (MAX_GROUND_Y - MIN_GROUND_Y)));
+    }
+
+    // 깊이에 따른 원근 스케일 (멀리 있으면 약간 작고, 가까우면 약간 큼)
+    function getPerspectiveScale(groundY) {
+        const z = getNormalizedDepth(groundY);
+        return 0.82 + z * 0.36; // 0.82x ~ 1.18x
+    }
+
+    function update() {
+        // X축 좌우 이동
+        if (keys['ArrowLeft'] || keys['KeyA']) { player.x -= player.speed; player.dir = -1; }
+        if (keys['ArrowRight'] || keys['KeyD']) { player.x += player.speed; player.dir = 1; }
+
+        // Z축(깊이) 앞뒤 이동
+        if (keys['ArrowUp'] || keys['KeyW']) { player.groundY -= player.speed * 0.7; }
+        if (keys['ArrowDown'] || keys['KeyS']) { player.groundY += player.speed * 0.7; }
+
+        // 경계 제한
+        player.x = Math.max(10, Math.min(canvas.width - player.width - 10, player.x));
+        player.groundY = Math.max(MIN_GROUND_Y, Math.min(MAX_GROUND_Y, player.groundY));
+
+        // 점프 (Y축 오프셋)
+        if (keys['Space'] && player.jumpY === 0) {
+            player.vy = -11;
+        }
+        player.vy += 0.6;
+        player.jumpY += player.vy;
+        if (player.jumpY >= 0) {
+            player.jumpY = 0;
+            player.vy = 0;
+        }
+
+        if (player.ammo < player.maxAmmo) player.ammo += 0.06;
+
+        // 탄환 업데이트 및 깊이(Z) 기반 충돌 판정
+        for (let i = bullets.length - 1; i >= 0; i--) {
+            let b = bullets[i];
+            b.x += b.vx;
+            if (enemy.alive) {
+                let zDiff = Math.abs(b.groundY - enemy.groundY);
+                let xHit = b.x > enemy.x && b.x < enemy.x + enemy.width;
+                // 같은 깊이 선상(zDiff < 28)에 있어야 명중!
+                if (xHit && zDiff < 28) {
+                    enemy.hp -= 35;
+                    bullets.splice(i, 1);
+                    if (enemy.hp <= 0) {
+                        enemy.alive = false;
+                        questKills = Math.min(3, questKills + 1);
+                        player.gold += 150;
+                        player.exp = Math.min(100, player.exp + 25);
+                        document.getElementById('quest-count').innerText = questKills;
+                        document.getElementById('gold-text').innerText = player.gold.toLocaleString() + ' G';
+                        setTimeout(() => {
+                            enemy.hp = 100;
+                            enemy.groundY = MIN_GROUND_Y + Math.random() * (MAX_GROUND_Y - MIN_GROUND_Y);
+                            enemy.alive = true;
+                        }, 1400);
+                    }
+                    continue;
+                }
+            }
+            if (b.x < 0 || b.x > canvas.width) bullets.splice(i, 1);
+        }
+
+        // HUD 깊이 수치 업데이트
+        const currentZ = getNormalizedDepth(player.groundY);
+        document.getElementById('depth-display').innerText = `Z-Depth: ${currentZ.toFixed(2)}`;
+    }
+
+    // 특정 컨텍스트에 씬 또는 깊이 버퍼를 그리는 통합 함수
+    function renderScene(targetCtx, w, h, isZBufferMode) {
+        const scaleX = w / canvas.width;
+        const scaleY = h / canvas.height;
+        targetCtx.save();
+        targetCtx.scale(scaleX, scaleY);
+
+        // 1. 원거리 배경 (하늘 및 원경 산) -> 깊이 값 가장 낮음 (검은색/어두운 회색)
+        if (isZBufferMode) {
+            targetCtx.fillStyle = '#050505';
+            targetCtx.fillRect(0, 0, canvas.width, 260);
+            // 원경 산 (Z = 0.08)
+            targetCtx.fillStyle = '#141414';
+            targetCtx.beginPath();
+            targetCtx.moveTo(0, 260); targetCtx.lineTo(180, 140); targetCtx.lineTo(380, 260);
+            targetCtx.moveTo(300, 260); targetCtx.lineTo(540, 120); targetCtx.lineTo(780, 260);
+            targetCtx.fill();
+        } else {
+            let skyGrad = targetCtx.createLinearGradient(0, 0, 0, 260);
+            skyGrad.addColorStop(0, '#5dade2');
+            skyGrad.addColorStop(1, '#d6eaf8');
+            targetCtx.fillStyle = skyGrad;
+            targetCtx.fillRect(0, 0, canvas.width, 260);
+
+            // 원경 산
+            targetCtx.fillStyle = '#5d6d7e';
+            targetCtx.beginPath();
+            targetCtx.moveTo(0, 260); targetCtx.lineTo(180, 140); targetCtx.lineTo(380, 260);
+            targetCtx.moveTo(300, 260); targetCtx.lineTo(540, 120); targetCtx.lineTo(780, 260);
+            targetCtx.fill();
+        }
+
+        // 2. 바닥 평면 (Z = 0.0 ~ 1.0 연속 그라데이션)
+        let groundGrad = targetCtx.createLinearGradient(0, 260, 0, 500);
+        if (isZBufferMode) {
+            groundGrad.addColorStop(0, '#222222'); // 먼 바닥 (어두움)
+            groundGrad.addColorStop(1, '#ffffff'); // 가까운 바닥 (밝음)
+        } else {
+            groundGrad.addColorStop(0, '#2e7d32');
+            groundGrad.addColorStop(1, '#66bb6a');
+        }
+        targetCtx.fillStyle = groundGrad;
+        targetCtx.fillRect(0, 260, canvas.width, 240);
+
+        // 깊이 그리드 라인 (원근감 보조)
+        if (!isZBufferMode) {
+            targetCtx.strokeStyle = 'rgba(255,255,255,0.15)';
+            targetCtx.lineWidth = 1;
+            for (let gy = 280; gy <= 480; gy += 35) {
+                targetCtx.beginPath();
+                targetCtx.moveTo(0, gy);
+                targetCtx.lineTo(canvas.width, gy);
+                targetCtx.stroke();
+            }
+        }
+
+        // 3. 깊이 버퍼 정렬 (Painter's Algorithm / Z-Sorting)
+        // 모든 동적/정적 엔티티를 하나의 렌더 리스트에 넣고 groundY(깊이) 기준으로 오름차순 정렬
+        let renderList = [];
+
+        obstacles.forEach(obs => {
+            renderList.push({ kind: 'obstacle', data: obs, zOrder: obs.groundY });
+        });
+
+        if (enemy.alive) {
+            renderList.push({ kind: 'enemy', data: enemy, zOrder: enemy.groundY });
+        }
+
+        renderList.push({ kind: 'player', data: player, zOrder: player.groundY });
+
+        bullets.forEach(b => {
+            renderList.push({ kind: 'bullet', data: b, zOrder: b.groundY });
+        });
+
+        // 깊이 순 정렬: zOrder가 작을수록(뒤에 있을수록) 먼저 그리고, 클수록(앞에 있을수록) 나중에 그려 덮어씀
+        renderList.sort((a, b) => a.zOrder - b.zOrder);
+
+        // 4. 정렬된 순서대로 렌더링
+        renderList.forEach(item => {
+            const zNorm = getNormalizedDepth(item.zOrder);
+            const pScale = getPerspectiveScale(item.zOrder);
+            // Z-Buffer 명도값 (50 ~ 255)
+            const grayVal = Math.floor(55 + zNorm * 200);
+            const zColor = `rgb(${grayVal}, ${grayVal}, ${grayVal})`;
+
+            if (item.kind === 'obstacle') {
+                const obs = item.data;
+                const drawW = obs.width * pScale;
+                const drawH = obs.height * pScale;
+                const drawX = obs.x;
+                const drawY = obs.groundY - drawH;
+
+                if (isZBufferMode) {
+                    targetCtx.fillStyle = zColor;
+                    targetCtx.fillRect(drawX, drawY, drawW, drawH);
+                } else {
+                    // 그림자
+                    targetCtx.fillStyle = 'rgba(0,0,0,0.25)';
+                    targetCtx.beginPath();
+                    targetCtx.ellipse(drawX + drawW/2, obs.groundY, drawW*0.45, 8*pScale, 0, 0, Math.PI*2);
+                    targetCtx.fill();
+
+                    if (obs.type === 'tree') {
+                        targetCtx.fillStyle = '#6d4c41';
+                        targetCtx.fillRect(drawX + drawW*0.35, drawY + drawH*0.45, drawW*0.3, drawH*0.55);
+                        targetCtx.fillStyle = '#1b5e20';
+                        targetCtx.beginPath();
+                        targetCtx.arc(drawX + drawW*0.5, drawY + drawH*0.35, drawW*0.48, 0, Math.PI*2);
+                        targetCtx.fill();
+                    } else {
+                        targetCtx.fillStyle = '#78909c';
+                        targetCtx.beginPath();
+                        targetCtx.ellipse(drawX + drawW/2, drawY + drawH*0.6, drawW*0.48, drawH*0.4, 0, 0, Math.PI*2);
+                        targetCtx.fill();
+                        targetCtx.strokeStyle = '#37474f';
+                        targetCtx.lineWidth = 2;
+                        targetCtx.stroke();
+                    }
+                }
+            } else if (item.kind === 'enemy') {
+                const en = item.data;
+                const drawW = en.width * pScale;
+                const drawH = en.height * pScale;
+                const drawX = en.x;
+                const drawY = en.groundY - drawH;
+
+                if (isZBufferMode) {
+                    targetCtx.fillStyle = zColor;
+                    targetCtx.fillRect(drawX, drawY, drawW, drawH);
+                } else {
+                    targetCtx.fillStyle = 'rgba(0,0,0,0.25)';
+                    targetCtx.beginPath();
+                    targetCtx.ellipse(drawX + drawW/2, en.groundY, drawW*0.45, 7*pScale, 0, 0, Math.PI*2);
+                    targetCtx.fill();
+
+                    if (graphicsMode === 'raster') {
+                        targetCtx.fillStyle = '#8e24aa';
+                        targetCtx.fillRect(drawX, drawY, drawW, drawH);
+                        targetCtx.fillStyle = '#fff';
+                        targetCtx.fillRect(drawX + drawW*0.2, drawY + drawH*0.25, 7*pScale, 7*pScale);
+                        targetCtx.fillRect(drawX + drawW*0.6, drawY + drawH*0.25, 7*pScale, 7*pScale);
+                    } else {
+                        targetCtx.fillStyle = '#8e24aa';
+                        targetCtx.beginPath();
+                        targetCtx.arc(drawX + drawW/2, drawY + drawH/2, drawW/2, 0, Math.PI*2);
+                        targetCtx.fill();
+                        targetCtx.strokeStyle = '#222';
+                        targetCtx.lineWidth = 2;
+                        targetCtx.stroke();
+                    }
+                }
+            } else if (item.kind === 'player') {
+                const p = item.data;
+                const drawW = p.width * pScale;
+                const drawH = p.height * pScale;
+                const drawX = p.x;
+                const drawY = p.groundY - drawH + p.jumpY;
+
+                if (isZBufferMode) {
+                    targetCtx.fillStyle = zColor;
+                    targetCtx.fillRect(drawX, drawY, drawW, drawH);
+                } else {
+                    // 바닥 그림자 (점프 시 작아짐)
+                    const shadowScale = Math.max(0.4, 1 + p.jumpY / 150);
+                    targetCtx.fillStyle = 'rgba(0,0,0,0.3)';
+                    targetCtx.beginPath();
+                    targetCtx.ellipse(drawX + drawW/2, p.groundY, drawW*0.4*shadowScale, 7*pScale*shadowScale, 0, 0, Math.PI*2);
+                    targetCtx.fill();
+
+                    if (graphicsMode === 'raster') {
+                        targetCtx.imageSmoothingEnabled = false;
+                        if (pikaImg.complete) {
+                            targetCtx.drawImage(pikaImg, drawX, drawY, drawW, drawH);
+                        }
+                    } else {
+                        targetCtx.imageSmoothingEnabled = true;
+                        targetCtx.fillStyle = '#FFD700';
+                        targetCtx.beginPath();
+                        targetCtx.arc(drawX + drawW/2, drawY + drawH/2, drawW*0.4, 0, Math.PI*2);
+                        targetCtx.fill();
+                        targetCtx.lineWidth = 2.5;
+                        targetCtx.strokeStyle = '#333';
+                        targetCtx.stroke();
+                        targetCtx.fillStyle = '#ff3333';
+                        targetCtx.beginPath();
+                        targetCtx.arc(drawX + drawW*0.3, drawY + drawH*0.58, 4.5*pScale, 0, Math.PI*2);
+                        targetCtx.arc(drawX + drawW*0.7, drawY + drawH*0.58, 4.5*pScale, 0, Math.PI*2);
+                        targetCtx.fill();
+                    }
+                }
+            } else if (item.kind === 'bullet') {
+                const b = item.data;
+                const drawY = b.groundY - 30 * pScale + b.jumpY;
+                targetCtx.fillStyle = isZBufferMode ? zColor : '#ffff00';
+                targetCtx.beginPath();
+                targetCtx.arc(b.x, drawY, 7 * pScale, 0, Math.PI * 2);
+                targetCtx.fill();
+            }
+        });
+
+        targetCtx.restore();
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 메인 캔버스 렌더링 (일반 씬 또는 Z-Buffer 전체 뷰)
+        renderScene(ctx, canvas.width, canvas.height, showZBufferMain);
+
+        // 우측 실시간 Z-Buffer 모니터 패널 렌더링
+        zbCtx.clearRect(0, 0, zbCanvas.width, zbCanvas.height);
+        renderScene(zbCtx, zbCanvas.width, zbCanvas.height, true);
+
+        // UI 모드별 추가 렌더링 (일반 씬 모드일 때)
+        if (!showZBufferMain) {
+            const pScale = getPerspectiveScale(player.groundY);
+            const drawW = player.width * pScale;
+            const drawH = player.height * pScale;
+            const drawY = player.groundY - drawH + player.jumpY;
+
+            if (uiType === 'diegetic') {
+                ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                ctx.fillRect(player.x - 10, drawY + 8, 7, drawH * 0.7);
+                ctx.fillStyle = '#33ccff';
+                let ammoH = (player.ammo / player.maxAmmo) * (drawH * 0.7);
+                ctx.fillRect(player.x - 10, drawY + 8 + (drawH * 0.7 - ammoH), 7, ammoH);
+            } else if (uiType === 'spatial') {
+                ctx.fillStyle = 'rgba(0,0,0,0.65)';
+                ctx.fillRect(player.x, drawY - 16, drawW, 7);
+                ctx.fillStyle = '#ff3333';
+                ctx.fillRect(player.x, drawY - 16, (player.hp / player.maxHp) * drawW, 7);
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 11px Malgun Gothic';
+                ctx.fillText(`피카츄 Z:${getNormalizedDepth(player.groundY).toFixed(2)}`, player.x - 4, drawY - 22);
+            } else if (uiType === 'meta') {
+                let grad = ctx.createRadialGradient(400, 250, 240, 400, 250, 450);
+                grad.addColorStop(0, 'rgba(255, 0, 0, 0)');
+                grad.addColorStop(1, 'rgba(255, 0, 0, 0.45)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ffcccc';
+                ctx.font = 'bold 15px Malgun Gothic';
+                ctx.fillText('⚠️ 메타 UI 활성화: 화면 테두리 위험 비네팅 효과', 235, 75);
+            }
+        }
+
+        drawMinimap();
+    }
+
+    // 미니맵은 X축과 Z축(깊이)을 보여주는 탑뷰(Top-Down) 레이더
+    function drawMinimap() {
+        mCtx.clearRect(0, 0, minimapCanvas.width, minimapCanvas.height);
+        mCtx.fillStyle = '#0d260d';
+        mCtx.fillRect(0, 0, minimapCanvas.width, minimapCanvas.height);
+
+        // 장애물 (X, Z 위치)
+        obstacles.forEach(obs => {
+            let ox = (obs.x / canvas.width) * minimapCanvas.width;
+            let oz = getNormalizedDepth(obs.groundY) * minimapCanvas.height;
+            mCtx.fillStyle = obs.type === 'tree' ? '#2e7d32' : '#78909c';
+            mCtx.fillRect(ox - 4, oz - 4, 8, 8);
+        });
+
+        // 적 위치
+        if (enemy.alive) {
+            let ex = (enemy.x / canvas.width) * minimapCanvas.width;
+            let ez = getNormalizedDepth(enemy.groundY) * minimapCanvas.height;
+            mCtx.fillStyle = '#cc66ff';
+            mCtx.fillRect(ex - 4, ez - 4, 8, 8);
+        }
+
+        // 플레이어 위치
+        let mx = (player.x / canvas.width) * minimapCanvas.width;
+        let mz = getNormalizedDepth(player.groundY) * minimapCanvas.height;
+        mCtx.fillStyle = '#ffcc00';
+        mCtx.beginPath();
+        mCtx.arc(mx, mz, 5, 0, Math.PI * 2);
+        mCtx.fill();
+
+        mCtx.fillStyle = 'rgba(255,255,255,0.7)';
+        mCtx.font = '10px sans-serif';
+        mCtx.fillText('X-Z 레이더', 35, 12);
+    }
+
+    function updateHUDValues() {
+        document.getElementById('hp-fill').style.width = player.hp + '%';
+        document.getElementById('ammo-fill').style.width = (player.ammo / player.maxAmmo) * 100 + '%';
+        document.getElementById('exp-fill').style.width = player.exp + '%';
+    }
+
+    function gameLoop(timestamp) {
+        frameCount++;
+        if (timestamp - lastFpsUpdate >= 1000) {
+            fps = frameCount;
+            frameCount = 0;
+            lastFpsUpdate = timestamp;
+            if (showFPS) {
+                document.getElementById('fps-display').innerText = `FPS: ${fps}`;
+            }
+        }
+
+        update();
+        draw();
+        updateHUDValues();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function downloadHTML() {
+        const htmlContent = document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'pikachu_2d_game_zbuffer.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
