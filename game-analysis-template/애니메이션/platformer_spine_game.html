@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>스파인(Spine) 골격 애니메이션 스타일 2D 플랫포머 게임</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: #0b0f19;
+    color: #f1f5f9;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  h1 {
+    font-size: 1.4rem;
+    margin-bottom: 10px;
+    color: #38bdf8;
+    letter-spacing: -0.5px;
+  }
+  .container {
+    display: flex;
+    gap: 20px;
+    max-width: 1150px;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .game-wrapper {
+    position: relative;
+    border: 2px solid #334155;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+    background: #0f172a;
+  }
+  canvas {
+    display: block;
+    background: linear-gradient(180deg, #020617 0%, #0f172a 70%, #1e293b 100%);
+  }
+  .ui-overlay {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    right: 15px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .hp-box {
+    background: rgba(15, 23, 42, 0.88);
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid #475569;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    backdrop-filter: blur(4px);
+  }
+  .hp-bar-bg {
+    width: 160px;
+    height: 14px;
+    background: #334155;
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .hp-bar-fill {
+    height: 100%;
+    background: #ef4444;
+    width: 100%;
+    transition: width 0.15s ease-out;
+  }
+  .state-badge {
+    background: rgba(15, 23, 42, 0.9);
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid #38bdf8;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #38bdf8;
+    backdrop-filter: blur(4px);
+  }
+  .side-panel {
+    flex: 1;
+    min-width: 310px;
+    max-width: 370px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .panel-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #e2e8f0;
+    border-bottom: 1px solid #334155;
+    padding-bottom: 6px;
+  }
+  .state-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .state-node {
+    padding: 9px;
+    border-radius: 8px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    text-align: center;
+    font-size: 0.82rem;
+    color: #94a3b8;
+    transition: all 0.15s ease;
+  }
+  .state-node.active {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #38bdf8;
+    font-weight: 700;
+    transform: scale(1.02);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+  }
+  .state-node.active.danger {
+    background: #dc2626;
+    border-color: #f87171;
+    box-shadow: 0 0 12px rgba(248, 113, 113, 0.4);
+  }
+  .controls {
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: #cbd5e1;
+  }
+  .controls kbd {
+    background: #334155;
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.82rem;
+    color: #f8fafc;
+    border: 1px solid #475569;
+  }
+  .log-box {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px;
+    height: 110px;
+    overflow-y: auto;
+    font-family: monospace;
+    font-size: 0.78rem;
+    color: #94a3b8;
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .log-entry { margin-bottom: 3px; }
+  .log-entry span { color: #38bdf8; font-weight: bold; }
+  .btn-action {
+    background: #38bdf8;
+    color: #0f172a;
+    border: none;
+    padding: 10px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: background 0.15s;
+  }
+  .btn-action:hover { background: #7dd3fc; }
+</style>
+</head>
+<body>
+
+  <h1>스파인(Spine) 골격 애니메이션 스타일 2D 플랫포머</h1>
+
+  <div class="container">
+    <div class="game-wrapper">
+      <canvas id="gameCanvas" width="720" height="460"></canvas>
+      <div class="ui-overlay">
+        <div class="hp-box">
+          <span style="font-weight:700; font-size:0.9rem;">HP</span>
+          <div class="hp-bar-bg">
+            <div class="hp-bar-fill" id="hpBar"></div>
+          </div>
+          <span id="hpText" style="font-size:0.85rem; font-weight:600;">100/100</span>
+        </div>
+        <div class="state-badge" id="currentStateBadge">STATE: IDLE</div>
+      </div>
+    </div>
+
+    <div class="side-panel">
+      <div>
+        <div class="panel-title">스파인 골격 모니터 (8 States)</div>
+        <div class="state-grid" style="margin-top:8px;">
+          <div class="state-node" id="node-IDLE">1. 대기 (Idle)</div>
+          <div class="state-node" id="node-WALK">2. 걷기 (Walk)</div>
+          <div class="state-node" id="node-JUMP">3. 점프 (Jump)</div>
+          <div class="state-node" id="node-DOUBLE_JUMP">4. 이단 점프 (Double)</div>
+          <div class="state-node" id="node-FLY">5. 비행 (Flight)</div>
+          <div class="state-node" id="node-ATTACK">6. 공격 (Attack)</div>
+          <div class="state-node" id="node-HIT">7. 피격 (Hit)</div>
+          <div class="state-node" id="node-DEATH">8. 사망 (Death)</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel-title">조작 가이드 (Spine 골격 구조)</div>
+        <div class="controls" style="margin-top:6px;">
+          • 이동: <kbd>←</kbd> <kbd>→</kbd> 또는 <kbd>A</kbd> <kbd>D</kbd><br>
+          • 점프 / 이단 점프: <kbd>Space</kbd> 또는 <kbd>W</kbd> / <kbd>↑</kbd><br>
+          • 비행 (공중 홀드): <kbd>Shift</kbd> (상승 <kbd>W</kbd>)<br>
+          • 공격 (지상/공중): <kbd>Z</kbd> 또는 <kbd>J</kbd><br>
+          • 피격 테스트: <kbd>H</kbd> (적 충돌 시 자동 피격)<br>
+          • 게임 리셋: <kbd>R</kbd>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel-title">상태 전환 로그</div>
+        <div class="log-box" id="logBox" style="margin-top:6px;"></div>
+      </div>
+
+      <button class="btn-action" onclick="resetGame()">게임 재시작 (R)</button>
+    </div>
+  </div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const STATES = {
+  IDLE: 'IDLE',
+  WALK: 'WALK',
+  JUMP: 'JUMP',
+  DOUBLE_JUMP: 'DOUBLE_JUMP',
+  FLY: 'FLY',
+  ATTACK: 'ATTACK',
+  HIT: 'HIT',
+  DEATH: 'DEATH'
+};
+
+const GRAVITY = 0.55;
+const GROUND_Y = 390;
+
+const keys = {};
+const keyJustPressed = {};
+
+window.addEventListener('keydown', (e) => {
+  if (!keys[e.code]) keyJustPressed[e.code] = true;
+  keys[e.code] = true;
+  if (e.code === 'KeyR') resetGame();
+  if (e.code === 'KeyH') player.takeDamage(25);
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+});
+
+function addLog(fromState, toState, reason) {
+  const logBox = document.getElementById('logBox');
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `<span>${fromState}</span> ➔ <span>${toState}</span> (${reason})`;
+  logBox.prepend(entry);
+  if (logBox.children.length > 25) logBox.removeChild(logBox.lastChild);
+}
+
+// ─── Spine 방식 뼈대(Bone) 구조 모델링 ───
+const player = {
+  x: 100,
+  y: GROUND_Y - 60,
+  vx: 0,
+  vy: 0,
+  facing: 1, // 1: 우측, -1: 좌측
+  hp: 100,
+  maxHp: 100,
+  state: STATES.IDLE,
+  isGrounded: true,
+  canDoubleJump: false,
+  stateTimer: 0,
+  animFrame: 0,
+  invulnTimer: 0,
+
+  // 골격 애니메이션용 파라미터 (Hip, Torso, Head, Arms, Legs)
+  hipOffset: 0,
+  torsoAngle: 0,
+  headAngle: 0,
+  leftArmAngle: 0,
+  rightArmAngle: 0,
+  leftLegAngle: 0,
+  rightLegAngle: 0,
+  weaponExtend: 0,
+
+  changeState(newState, reason = '') {
+    if (this.state === newState) return;
+    if (this.state === STATES.DEATH && newState !== STATES.IDLE) return;
+
+    const prevState = this.state;
+    this.state = newState;
+    this.stateTimer = 0;
+    this.animFrame = 0;
+
+    addLog(prevState, newState, reason);
+    updateUI();
+  },
+
+  takeDamage(amount) {
+    if (this.state === STATES.DEATH || this.invulnTimer > 0) return;
+
+    this.hp = Math.max(0, this.hp - amount);
+    this.invulnTimer = 45;
+    updateUI();
+
+    if (this.hp <= 0) {
+      this.vx = 0;
+      this.changeState(STATES.DEATH, 'HP 0 도달 (사망 뼈대 붕괴)');
+    } else {
+      this.vy = -5;
+      this.vx = -this.facing * 4;
+      this.isGrounded = false;
+      this.changeState(STATES.HIT, '피격 리액션 뼈대 진동');
+    }
+  },
+
+  update() {
+    this.animFrame++;
+    this.stateTimer++;
+    if (this.invulnTimer > 0) this.invulnTimer--;
+
+    const moveLeft = keys['ArrowLeft'] || keys['KeyA'];
+    const moveRight = keys['ArrowRight'] || keys['KeyD'];
+    const jumpPressed = keyJustPressed['Space'] || keyJustPressed['ArrowUp'] || keyJustPressed['KeyW'];
+    const flyHeld = keys['ShiftLeft'] || keys['ShiftRight'];
+    const attackPressed = keyJustPressed['KeyZ'] || keyJustPressed['KeyJ'];
+
+    // 1. 사망 상태 (뼈대 낙하 및 무너짐)
+    if (this.state === STATES.DEATH) {
+      if (!this.isGrounded) {
+        this.vy += GRAVITY;
+        this.y += this.vy;
+        if (this.y + 60 >= GROUND_Y) {
+          this.y = GROUND_Y - 60;
+          this.vy = 0;
+          this.isGrounded = true;
+        }
+      }
+      this.torsoAngle = Math.PI / 2 * this.facing;
+      this.headAngle = Math.PI / 4;
+      this.leftArmAngle = Math.PI;
+      this.rightArmAngle = Math.PI;
+      this.leftLegAngle = 0;
+      this.rightLegAngle = 0;
+      return;
+    }
+
+    // 2. 피격 상태 (뼈대 리액션)
+    if (this.state === STATES.HIT) {
+      this.vy += GRAVITY;
+      this.x += this.vx;
+      this.y += this.vy;
+      this.vx *= 0.9;
+
+      if (this.y + 60 >= GROUND_Y) {
+        this.y = GROUND_Y - 60;
+        this.vy = 0;
+        this.isGrounded = true;
+      }
+
+      this.torsoAngle = Math.sin(this.stateTimer * 1.2) * 0.4;
+      this.headAngle = -0.5 * this.facing;
+      this.leftArmAngle = -1.2;
+      this.rightArmAngle = 1.2;
+
+      if (this.stateTimer > 20) {
+        if (this.isGrounded) {
+          this.changeState(moveLeft || moveRight ? STATES.WALK : STATES.IDLE, '피격 복귀');
+        } else {
+          this.changeState(STATES.JUMP, '공중 피격 복귀');
+        }
+      }
+      return;
+    }
+
+    // 3. 공격 상태 (Spine 본 스트레치 & 무기 휘두르기)
+    if (this.state === STATES.ATTACK) {
+      if (!this.isGrounded) {
+        this.vy += GRAVITY * 0.5;
+        this.y += this.vy;
+        if (this.y + 60 >= GROUND_Y) {
+          this.y = GROUND_Y - 60;
+          this.vy = 0;
+          this.isGrounded = true;
+        }
+      } else {
+        this.vx *= 0.6;
+        this.x += this.vx;
+      }
+
+      checkAttackHit();
+
+      const t = this.stateTimer / 16;
+      this.torsoAngle = (t < 0.5 ? t * 1.5 : (1 - t) * 1.5) * this.facing;
+      this.rightArmAngle = (t < 0.5 ? -2.2 : -0.5) * this.facing;
+      this.weaponExtend = t < 0.5 ? 35 : 10;
+
+      if (this.stateTimer > 16) {
+        this.weaponExtend = 0;
+        if (!this.isGrounded) {
+          this.changeState(flyHeld ? STATES.FLY : STATES.JUMP, '공중 공격 완료');
+        } else {
+          this.changeState(moveLeft || moveRight ? STATES.WALK : STATES.IDLE, '지상 공격 완료');
+        }
+      }
+      return;
+    }
+
+    // 이동 입력 처리
+    let inputDir = 0;
+    if (moveLeft) inputDir -= 1;
+    if (moveRight) inputDir += 1;
+
+    if (inputDir !== 0) {
+      this.facing = inputDir;
+      this.vx = inputDir * (this.state === STATES.FLY ? 5.2 : 4.0);
+    } else {
+      this.vx = 0;
+    }
+
+    if (attackPressed) {
+      this.changeState(STATES.ATTACK, '공격 본 트윈 진입');
+      return;
+    }
+
+    // 지상 상태 (IDLE <-> WALK)
+    if (this.isGrounded) {
+      this.canDoubleJump = true;
+
+      if (jumpPressed) {
+        this.vy = -11.2;
+        this.isGrounded = false;
+        this.changeState(STATES.JUMP, '점프 본 작동');
+      } else if (inputDir !== 0) {
+        this.changeState(STATES.WALK, '걷기 본 애니메이션');
+      } else {
+        this.changeState(STATES.IDLE, '대기 본 호흡');
+      }
+    } 
+    // 공중 상태
+    else {
+      if (jumpPressed && this.canDoubleJump) {
+        this.vy = -10.0;
+        this.canDoubleJump = false;
+        this.changeState(STATES.DOUBLE_JUMP, '이단 점프 회전 본');
+      } else if (flyHeld && this.vy > -2) {
+        this.changeState(STATES.FLY, '비행 날개 본');
+      } else if (!flyHeld && this.state === STATES.FLY) {
+        this.changeState(STATES.JUMP, '비행 해제');
+      }
+    }
+
+    if (this.state === STATES.FLY) {
+      this.vy = 1.0;
+      if (keys['ArrowUp'] || keys['KeyW']) this.vy = -2.2;
+    } else {
+      this.vy += GRAVITY;
+    }
+
+    this.x += this.vx;
+    this.y += this.vy;
+
+    if (this.x < 10) this.x = 10;
+    if (this.x + 36 > canvas.width - 10) this.x = canvas.width - 10 - 36;
+
+    if (this.y + 60 >= GROUND_Y) {
+      this.y = GROUND_Y - 60;
+      this.vy = 0;
+      if (!this.isGrounded) {
+        this.isGrounded = true;
+        this.changeState(inputDir !== 0 ? STATES.WALK : STATES.IDLE, '지면 착지');
+      }
+    }
+
+    // ─── Spine 본(Bone) 키프레임 애니메이션 보간 계산 ───
+    if (this.state === STATES.IDLE) {
+      const breath = Math.sin(this.animFrame * 0.08);
+      this.hipOffset = breath * 2;
+      this.torsoAngle = 0;
+      this.headAngle = Math.sin(this.animFrame * 0.04) * 0.05;
+      this.leftArmAngle = 0.2 + breath * 0.1;
+      this.rightArmAngle = -0.2 - breath * 0.1;
+      this.leftLegAngle = 0;
+      this.rightLegAngle = 0;
+    } else if (this.state === STATES.WALK) {
+      const legCycle = this.animFrame * 0.3;
+      this.hipOffset = Math.abs(Math.sin(legCycle * 2)) * 3;
+      this.torsoAngle = Math.sin(legCycle) * 0.08;
+      this.headAngle = Math.sin(legCycle) * 0.04;
+      this.leftArmAngle = Math.sin(legCycle) * 0.6;
+      this.rightArmAngle = -Math.sin(legCycle) * 0.6;
+      this.leftLegAngle = Math.sin(legCycle) * 0.7;
+      this.rightLegAngle = -Math.sin(legCycle) * 0.7;
+    } else if (this.state === STATES.JUMP) {
+      this.hipOffset = -4;
+      this.torsoAngle = -0.1 * this.facing;
+      this.headAngle = -0.15;
+      this.leftArmAngle = -0.8;
+      this.rightArmAngle = -0.8;
+      this.leftLegAngle = 0.4;
+      this.rightLegAngle = -0.3;
+    } else if (this.state === STATES.DOUBLE_JUMP) {
+      this.hipOffset = 0;
+      this.torsoAngle += 0.25 * this.facing;
+      this.headAngle = 0.2;
+      this.leftArmAngle = -1.5;
+      this.rightArmAngle = -1.5;
+      this.leftLegAngle = 0.8;
+      this.rightLegAngle = 0.5;
+    } else if (this.state === STATES.FLY) {
+      const wingCycle = this.animFrame * 0.4;
+      this.hipOffset = Math.sin(wingCycle) * 3;
+      this.torsoAngle = 0.2 * this.facing;
+      this.headAngle = 0.1;
+      this.leftArmAngle = Math.sin(wingCycle) * 1.2 - 1.0;
+      this.rightArmAngle = -Math.sin(wingCycle) * 1.2 - 1.0;
+      this.leftLegAngle = -0.2;
+      this.rightLegAngle = -0.2;
+    }
+  },
+
+  draw() {
+    ctx.save();
+
+    if (this.invulnTimer > 0 && Math.floor(this.invulnTimer / 4) % 2 === 0 && this.state !== STATES.DEATH) {
+      ctx.globalAlpha = 0.4;
+    }
+
+    // Spine 골격 관점의 루트 본 위치 (골반 기준)
+    const rootX = this.x + 18;
+    const rootY = this.y + 45 + this.hipOffset;
+
+    // 비행 날개 본 렌더링
+    if (this.state === STATES.FLY) {
+      ctx.fillStyle = 'rgba(168, 85, 247, 0.45)';
+      const wingSpan = Math.sin(this.animFrame * 0.3) * 16 + 28;
+      ctx.beginPath();
+      ctx.moveTo(rootX, rootY - 20);
+      ctx.lineTo(rootX - wingSpan, rootY - 40);
+      ctx.lineTo(rootX - 10, rootY - 10);
+      ctx.moveTo(rootX, rootY - 20);
+      ctx.lineTo(rootX + wingSpan, rootY - 40);
+      ctx.lineTo(rootX + 10, rootY - 10);
+      ctx.fill();
+    }
+
+    // ─── 골격(Bones) 연결 구조 렌더링 ───
+    
+    // 1. 다리 관절 (Leg Joints)
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#1e293b';
+
+    // 뒷다리
+    ctx.save();
+    ctx.translate(rootX - 4 * this.facing, rootY);
+    ctx.rotate(this.rightLegAngle);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 18); ctx.stroke();
+    // 무릎 아래
+    ctx.translate(0, 18);
+    ctx.rotate(Math.abs(this.rightLegAngle) * 0.5);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(4 * this.facing, 15); ctx.stroke();
+    ctx.restore();
+
+    // 앞다리
+    ctx.save();
+    ctx.translate(rootX + 4 * this.facing, rootY);
+    ctx.rotate(this.leftLegAngle);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 18); ctx.stroke();
+    // 무릎 아래
+    ctx.translate(0, 18);
+    ctx.rotate(Math.abs(this.leftLegAngle) * 0.5);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(4 * this.facing, 15); ctx.stroke();
+    ctx.restore();
+
+    // 2. 상체 본 (Torso & Head)
+    ctx.save();
+    ctx.translate(rootX, rootY);
+    ctx.rotate(this.torsoAngle);
+
+    // 몸통 (Torso Mesh/Bone)
+    ctx.fillStyle = this.getStateColor();
+    ctx.beginPath();
+    ctx.roundRect(-14, -28, 28, 30, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 목 및 머리 본 (Head Bone)
+    ctx.save();
+    ctx.translate(0, -28);
+    ctx.rotate(this.headAngle);
+    ctx.fillStyle = this.getStateColor();
+    ctx.beginPath();
+    ctx.arc(0, -12, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 눈 렌더링
+    if (this.state !== STATES.DEATH) {
+      ctx.fillStyle = '#0b0f19';
+      const eyeX = this.facing === 1 ? 3 : -7;
+      ctx.fillRect(eyeX, -15, 5, 5);
+    }
+    ctx.restore();
+
+    // 3. 팔 관절 본 (Arm Joints & Weapon)
+    // 뒷팔
+    ctx.save();
+    ctx.translate(-6 * this.facing, -18);
+    ctx.rotate(this.rightArmAngle);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(14 * this.facing, 12); ctx.stroke();
+    ctx.restore();
+
+    // 앞팔 및 무기 (Weapon Attach Bone)
+    ctx.save();
+    ctx.translate(6 * this.facing, -18);
+    ctx.rotate(this.leftArmAngle);
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(16 * this.facing, 12); ctx.stroke();
+
+    // 장착된 무기(검) 본 렌더링
+    if (this.state === STATES.ATTACK || this.weaponExtend > 0) {
+      ctx.fillStyle = '#ec4899';
+      ctx.fillRect(12 * this.facing, 8, 8 + this.weaponExtend, 6);
+      ctx.fillStyle = 'rgba(236, 72, 153, 0.4)';
+      ctx.beginPath();
+      ctx.arc(16 * this.facing + this.weaponExtend, 11, 20, -Math.PI/2, Math.PI/2, this.facing === -1);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.restore(); // 상체 본 복원
+    ctx.restore(); // 전체 매트릭스 복원
+  },
+
+  getStateColor() {
+    switch (this.state) {
+      case STATES.IDLE: return '#38bdf8';
+      case STATES.WALK: return '#22c55e';
+      case STATES.JUMP: return '#eab308';
+      case STATES.DOUBLE_JUMP: return '#f97316';
+      case STATES.FLY: return '#a855f7';
+      case STATES.ATTACK: return '#ec4899';
+      case STATES.HIT: return '#ef4444';
+      case STATES.DEATH: return '#64748b';
+      default: return '#38bdf8';
+    }
+  }
+};
+
+// 적(슬라임) 개체
+const enemy = {
+  x: 520,
+  y: GROUND_Y - 34,
+  w: 38,
+  h: 34,
+  vx: -1.6,
+  hurtTimer: 0,
+
+  update() {
+    if (this.hurtTimer > 0) this.hurtTimer--;
+    this.x += this.vx;
+    if (this.x < 320 || this.x + this.w > 680) {
+      this.vx *= -1;
+    }
+
+    if (
+      player.state !== STATES.DEATH &&
+      player.x < this.x + this.w &&
+      player.x + player.w > this.x &&
+      player.y < this.y + this.h &&
+      player.y + player.h > this.y
+    ) {
+      player.takeDamage(20);
+    }
+  },
+
+  draw() {
+    ctx.fillStyle = this.hurtTimer > 0 ? '#ffffff' : '#ef4444';
+    ctx.beginPath();
+    ctx.roundRect(this.x, this.y, this.w, this.h, [14, 14, 4, 4]);
+    ctx.fill();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(this.x + 7, this.y + 10, 5, 5);
+    ctx.fillRect(this.x + 24, this.y + 10, 5, 5);
+  }
+};
+
+function checkAttackHit() {
+  const atkX = player.facing === 1 ? player.x + 36 : player.x - 44;
+  const atkW = 44;
+  if (
+    atkX < enemy.x + enemy.w &&
+    atkX + atkW > enemy.x &&
+    player.y < enemy.y + enemy.h &&
+    player.y + player.h > enemy.y
+  ) {
+    enemy.hurtTimer = 10;
+  }
+}
+
+function updateUI() {
+  const hpPercent = (player.hp / player.maxHp) * 100;
+  document.getElementById('hpBar').style.width = hpPercent + '%';
+  document.getElementById('hpText').innerText = `${player.hp}/${player.maxHp}`;
+
+  const badge = document.getElementById('currentStateBadge');
+  badge.innerText = `STATE: ${player.state}`;
+  if (player.state === STATES.HIT || player.state === STATES.DEATH) {
+    badge.style.borderColor = '#ef4444';
+    badge.style.color = '#f87171';
+  } else {
+    badge.style.borderColor = '#38bdf8';
+    badge.style.color = '#38bdf8';
+  }
+
+  Object.keys(STATES).forEach((key) => {
+    const el = document.getElementById('node-' + key);
+    if (!el) return;
+    el.classList.remove('active', 'danger');
+    if (key === player.state) {
+      el.classList.add('active');
+      if (key === STATES.HIT || key === STATES.DEATH) {
+        el.classList.add('danger');
+      }
+    }
+  });
+}
+
+function resetGame() {
+  player.x = 100;
+  player.y = GROUND_Y - 60;
+  player.vx = 0;
+  player.vy = 0;
+  player.hp = 100;
+  player.isGrounded = true;
+  player.invulnTimer = 0;
+  player.state = STATES.IDLE;
+  player.torsoAngle = 0;
+  player.headAngle = 0;
+  player.leftArmAngle = 0;
+  player.rightArmAngle = 0;
+  player.leftLegAngle = 0;
+  player.rightLegAngle = 0;
+  addLog('RESET', 'IDLE', '스파인 게임 재시작');
+  updateUI();
+}
+
+function drawEnvironment() {
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < canvas.width; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, GROUND_Y); ctx.stroke();
+  }
+  for (let y = 0; y < GROUND_Y; y += 40) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+  }
+
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(0, GROUND_Y, canvas.width, 6);
+
+  ctx.fillStyle = 'rgba(203, 213, 225, 0.55)';
+  ctx.font = '12.5px sans-serif';
+  ctx.fillText('Spine 골격 구조 - 이동: ← → | 점프: Space | 비행: Shift | 공격: Z | 피격: H', 20, GROUND_Y + 38);
+}
+
+function gameLoop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  drawEnvironment();
+  enemy.update();
+  enemy.draw();
+
+  player.update();
+  player.draw();
+
+  for (let k in keyJustPressed) {
+    keyJustPressed[k] = false;
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+updateUI();
+addLog('INIT', 'IDLE', '스파인 본 애니메이션 엔진 가동');
+gameLoop();
+</script>
+</body>
+</html>
