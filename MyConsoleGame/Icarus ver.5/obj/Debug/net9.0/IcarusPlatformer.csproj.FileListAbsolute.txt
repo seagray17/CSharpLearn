@@ -1,0 +1,16 @@
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\bin\Debug\net9.0\IcarusPlatformer.exe
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\bin\Debug\net9.0\IcarusPlatformer.deps.json
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\bin\Debug\net9.0\IcarusPlatformer.runtimeconfig.json
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\bin\Debug\net9.0\IcarusPlatformer.dll
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\bin\Debug\net9.0\IcarusPlatformer.pdb
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\obj\Debug\net9.0\IcarusPlatformer.GeneratedMSBuildEditorConfig.editorconfig
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\obj\Debug\net9.0\IcarusPlatformer.AssemblyInfoInputs.cache
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\obj\Debug\net9.0\IcarusPlatformer.AssemblyInfo.cs
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\obj\Debug\net9.0\IcarusPlatformer.csproj.CoreCompileInputs.cache
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\obj\Debug\net9.0\IcarusPlatformer.sourcelink.json
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\obj\Debug\net9.0\IcarusPlatformer.dll
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\obj\Debug\net9.0\refint\IcarusPlatformer.dll
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\obj\Debug\net9.0\IcarusPlatformer.pdb
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\obj\Debug\net9.0\IcarusPlatformer.genruntimeconfig.cache
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\obj\Debug\net9.0\ref\IcarusPlatformer.dll
+C:\KSY\GameProgram\CSharpLearn\MyConsoleGame\Icarus ver.5\obj\Debug\net9.0\IcarusPl.C40CD248.Up2Date
