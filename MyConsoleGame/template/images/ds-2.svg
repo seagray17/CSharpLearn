@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+    <linearGradient id="accentBlue" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#818CF8" />
+    </linearGradient>
+    <style>
+      .title { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 24px; font-weight: 800; fill: #F8FAFC; }
+      .sub { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 14px; fill: #94A3B8; }
+      .sec { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 17px; font-weight: 700; fill: #E2E8F0; }
+      .txt { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 13px; fill: #CBD5E1; }
+      .mono { font-family: Consolas, "Courier New", monospace; font-size: 13px; font-weight: 700; fill: #F8FAFC; }
+      .mono-sm { font-family: Consolas, "Courier New", monospace; font-size: 12px; fill: #94A3B8; }
+    </style>
+  </defs>
+  <rect width="1200" height="720" fill="url(#bgGrad)" />
+  <rect x="40" y="28" width="1120" height="86" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <rect x="40" y="28" width="8" height="86" rx="4" fill="url(#accentBlue)" />
+  <text x="68" y="65" class="title">Dictionary&lt;string, SpriteAnimation&gt; — 문자열 키 기반 애니메이션 클립 관리</text>
+  <text x="68" y="93" class="sub">SpriteAnimator에서 상태 이름(string)으로 SpriteAnimation 클립을 즉시 조회·재생하는 구조</text>
+
+  <rect x="40" y="136" width="1120" height="254" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <text x="64" y="168" class="sec">1. 문자열 키(string) 해시 기반 클립 조회 원리</text>
+  <text x="64" y="190" class="txt">상태 이름("Idle", "Run", "Attack", "Dead" 등)을 해시로 변환해 해당 SpriteAnimation 클립을 평균 O(1)에 찾습니다.</text>
+  <rect x="64" y="234" width="180" height="44" rx="8" fill="#0F172A" stroke="#38BDF8" stroke-width="2" />
+  <text x="154" y="261" text-anchor="middle" class="mono">"Attack"</text>
+  <rect x="316" y="234" width="140" height="44" rx="8" fill="#0F172A" stroke="#818CF8" stroke-width="2" />
+  <text x="386" y="261" text-anchor="middle" class="mono">GetHashCode()</text>
+  <rect x="540" y="234" width="380" height="22" rx="5" fill="#0F172A" stroke="#38BDF8" stroke-width="1.2" />
+  <text x="552" y="249" class="mono-sm">Key: "Idle"   -&gt; SpriteAnimation (Loop)</text>
+  <rect x="540" y="259" width="380" height="22" rx="5" fill="#0F172A" stroke="#38BDF8" stroke-width="1.2" />
+  <text x="552" y="274" class="mono-sm">Key: "Run"    -&gt; SpriteAnimation (Loop)</text>
+  <rect x="540" y="284" width="380" height="22" rx="5" fill="#134E4A" stroke="#34D399" stroke-width="1.5" />
+  <text x="552" y="299" class="mono-sm">Key: "Attack" -&gt; SpriteAnimation (1-Shot)</text>
+  <rect x="540" y="309" width="380" height="22" rx="5" fill="#0F172A" stroke="#818CF8" stroke-width="1.2" />
+  <text x="552" y="324" class="mono-sm">Key: "Dead"   -&gt; SpriteAnimation (Hold)</text>
+  <text x="64" y="356" class="txt">* 상태 전환 시 리스트를 순회하지 않고 문자열 키로 바로 클립을 조회해 재생합니다.</text>
+
+  <rect x="40" y="404" width="680" height="292" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <text x="64" y="436" class="sec">2. 게임 내 활용 대상 (SpriteAnimator)</text>
+  <rect x="64" y="454" width="306" height="80" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5" />
+  <text x="78" y="478" class="mono">Player.Animator</text>
+  <text x="78" y="500" class="txt">이동·점프·활공·대시·콤보 상태별 클립</text>
+  <rect x="386" y="454" width="306" height="80" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5" />
+  <text x="400" y="478" class="mono">Enemy.Animator</text>
+  <text x="400" y="500" class="txt">수호병·하피 Chase/Windup/Attack 클립</text>
+  <rect x="64" y="546" width="306" height="80" rx="10" fill="#0F172A" stroke="#818CF8" stroke-width="1.5" />
+  <text x="78" y="570" class="mono">TalosBoss.Animator</text>
+  <text x="78" y="592" class="txt">Slam/Dash/Shockwave/Dead 패턴 클립</text>
+  <rect x="386" y="546" width="306" height="80" rx="10" fill="#0F172A" stroke="#34D399" stroke-width="1.5" />
+  <text x="400" y="570" class="mono">Play(name, restart)</text>
+  <text x="400" y="592" class="txt">키 조회 후 _timer·_frameIndex 초기화</text>
+
+  <rect x="740" y="404" width="420" height="292" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <text x="764" y="436" class="sec">3. 주요 연산 및 시간 복잡도</text>
+  <rect x="764" y="454" width="372" height="44" rx="8" fill="#0F172A" stroke="#334155" />
+  <text x="778" y="481" class="txt">키 조회 (TryGetValue / [key])</text><text x="1120" y="481" text-anchor="end" class="mono">O(1) 평균</text>
+  <rect x="764" y="508" width="372" height="44" rx="8" fill="#0F172A" stroke="#334155" />
+  <text x="778" y="535" class="txt">클립 등록 (Add / [key] = val)</text><text x="1120" y="535" text-anchor="end" class="mono">O(1) 평균</text>
+  <rect x="764" y="562" width="372" height="44" rx="8" fill="#0F172A" stroke="#334155" />
+  <text x="778" y="589" class="txt">키 존재 확인 (ContainsKey)</text><text x="1120" y="589" text-anchor="end" class="mono">O(1) 평균</text>
+  <rect x="764" y="616" width="372" height="44" rx="8" fill="#0F172A" stroke="#334155" />
+  <text x="778" y="643" class="txt">해시 충돌 최악 / 리사이즈</text><text x="1120" y="643" text-anchor="end" class="mono">O(n)</text>
+</svg>

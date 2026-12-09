@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("IcarusPlatformer")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+6386942132655db77c518e91c5e1435585adafd6")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9af4ad10f8f1639b810d91a353fdd3bab6a4e0f5")]
 [assembly: System.Reflection.AssemblyProductAttribute("IcarusPlatformer")]
 [assembly: System.Reflection.AssemblyTitleAttribute("IcarusPlatformer")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

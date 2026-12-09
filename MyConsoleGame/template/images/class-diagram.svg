@@ -1,0 +1,392 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1280" width="1920" height="1280">
+  <defs>
+    <marker id="arrow-use" viewBox="0 0 12 10" refX="10" refY="5" markerWidth="10" markerHeight="8" orient="auto">
+      <path d="M 1 1.5 L 10.5 5 L 1 8.5" fill="none" stroke="#a371f7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+    </marker>
+    <marker id="arrow-comp" viewBox="0 0 12 10" refX="10" refY="5" markerWidth="10" markerHeight="8" orient="auto">
+      <path d="M 1 1.5 L 10.5 5 L 1 8.5" fill="none" stroke="#58a6ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+    </marker>
+    <marker id="arrow-agg" viewBox="0 0 12 10" refX="10" refY="5" markerWidth="10" markerHeight="8" orient="auto">
+      <path d="M 1 1.5 L 10.5 5 L 1 8.5" fill="none" stroke="#3fb950" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1920" height="1280" fill="#0d1117" />
+
+  <text x="40" y="42" fill="#f0f6fc" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="bold">IcarusPlatformer (.NET 9.0 Console Action Platformer) — Class Diagram (v9)</text>
+  <text x="40" y="65" fill="#8b949e" font-family="DejaVu Sans, Arial, sans-serif" font-size="13.5">Logical Viewport: 58x28 (116x28 Console Cells, Y-Offset -4) | 6 Stages | SAT Collision &amp; Double-Buffered Renderer</text>
+
+  <rect x="1280" y="18" width="600" height="58" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1.2" />
+  <rect x="1296" y="28" width="14" height="14" rx="2" fill="#1f3a5f" />
+  <text x="1316" y="40" fill="#c9d1d9" font-family="DejaVu Sans, Arial, sans-serif" font-size="12">Engine / Core</text>
+  <rect x="1420" y="28" width="14" height="14" rx="2" fill="#234936" />
+  <text x="1440" y="40" fill="#c9d1d9" font-family="DejaVu Sans, Arial, sans-serif" font-size="12">Entities</text>
+  <rect x="1518" y="28" width="14" height="14" rx="2" fill="#4a3520" />
+  <text x="1538" y="40" fill="#c9d1d9" font-family="DejaVu Sans, Arial, sans-serif" font-size="12">Subsystems</text>
+  <rect x="1636" y="28" width="14" height="14" rx="2" fill="#3b2952" />
+  <text x="1656" y="40" fill="#c9d1d9" font-family="DejaVu Sans, Arial, sans-serif" font-size="12">Enums / Structs</text>
+
+  <line x1="1296" y1="58" x2="1336" y2="58" stroke="#58a6ff" stroke-width="1.8" marker-end="url(#arrow-comp)" />
+  <text x="1344" y="62" fill="#c9d1d9" font-family="DejaVu Sans, Arial, sans-serif" font-size="12">Composition</text>
+  <line x1="1450" y1="58" x2="1490" y2="58" stroke="#3fb950" stroke-width="1.8" marker-end="url(#arrow-agg)" />
+  <text x="1498" y="62" fill="#c9d1d9" font-family="DejaVu Sans, Arial, sans-serif" font-size="12">Collection / Has-A</text>
+  <line x1="1636" y1="58" x2="1676" y2="58" stroke="#a371f7" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-use)" />
+  <text x="1684" y="62" fill="#c9d1d9" font-family="DejaVu Sans, Arial, sans-serif" font-size="12">Uses / Collision</text>
+
+  
+  <line x1="250" y1="185" x2="320" y2="185" stroke="#a371f7" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-use)" />
+  <text x="262" y="178" fill="#9ba3b0" font-family="DejaVu Sans Mono, monospace" font-size="11">runs</text>
+
+  <line x1="650" y1="150" x2="730" y2="150" stroke="#58a6ff" stroke-width="1.8" marker-end="url(#arrow-comp)" />
+  <text x="664" y="142" fill="#9ba3b0" font-family="DejaVu Sans Mono, monospace" font-size="11">1</text>
+
+  <line x1="650" y1="295" x2="730" y2="295" stroke="#58a6ff" stroke-width="1.8" marker-end="url(#arrow-comp)" />
+  <text x="664" y="287" fill="#9ba3b0" font-family="DejaVu Sans Mono, monospace" font-size="11">1</text>
+
+  <line x1="485" y1="445" x2="485" y2="525" stroke="#a371f7" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-use)" />
+  <text x="492" y="490" fill="#9ba3b0" font-family="DejaVu Sans Mono, monospace" font-size="11">polls</text>
+
+  <path d="M 650 385 L 690 385 L 690 540 L 730 540" fill="none" stroke="#58a6ff" stroke-width="1.8" marker-end="url(#arrow-comp)" />
+  <text x="664" y="378" fill="#9ba3b0" font-family="DejaVu Sans Mono, monospace" font-size="11">1</text>
+
+  <path d="M 650 405 L 678 405 L 678 820 L 730 820" fill="none" stroke="#58a6ff" stroke-width="1.8" marker-end="url(#arrow-comp)" />
+  <text x="664" y="420" fill="#9ba3b0" font-family="DejaVu Sans Mono, monospace" font-size="11">1</text>
+
+  <path d="M 1110 540 L 1175 540" fill="none" stroke="#3fb950" stroke-width="1.8" marker-end="url(#arrow-agg)" />
+  <text x="1122" y="532" fill="#9ba3b0" font-family="DejaVu Sans Mono, monospace" font-size="11">0..*</text>
+
+  <path d="M 1110 610 L 1145 610 L 1145 845 L 1175 845" fill="none" stroke="#3fb950" stroke-width="1.8" marker-end="url(#arrow-agg)" />
+  <text x="1122" y="602" fill="#9ba3b0" font-family="DejaVu Sans Mono, monospace" font-size="11">0..*</text>
+
+  <path d="M 1525 540 L 1580 540" fill="none" stroke="#3fb950" stroke-width="1.8" marker-end="url(#arrow-agg)" />
+  <text x="1536" y="532" fill="#9ba3b0" font-family="DejaVu Sans Mono, monospace" font-size="11">0..*</text>
+
+  <path d="M 1525 610 L 1555 610 L 1555 755 L 1580 755" fill="none" stroke="#3fb950" stroke-width="1.8" marker-end="url(#arrow-agg)" />
+  <text x="1536" y="602" fill="#9ba3b0" font-family="DejaVu Sans Mono, monospace" font-size="11">0..*</text>
+
+  <path d="M 1110 565 L 1155 565 L 1155 1045 L 1175 1045" fill="none" stroke="#58a6ff" stroke-width="1.8" marker-end="url(#arrow-comp)" />
+  <text x="1122" y="582" fill="#9ba3b0" font-family="DejaVu Sans Mono, monospace" font-size="11">1</text>
+
+  <line x1="1525" y1="1045" x2="1580" y2="1045" stroke="#3fb950" stroke-width="1.8" marker-end="url(#arrow-agg)" />
+  <text x="1536" y="1037" fill="#9ba3b0" font-family="DejaVu Sans Mono, monospace" font-size="11">1..*</text>
+
+  <path d="M 650 422 L 665 422 L 665 1135 L 730 1135" fill="none" stroke="#a371f7" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-use)" />
+  <text x="672" y="1128" fill="#9ba3b0" font-family="DejaVu Sans Mono, monospace" font-size="11">SAT</text>
+
+  <path d="M 1110 295 L 1155 295 L 1155 185 L 1175 185" fill="none" stroke="#3fb950" stroke-width="1.8" marker-end="url(#arrow-agg)" />
+  <path d="M 1110 315 L 1155 315 L 1155 365 L 1175 365" fill="none" stroke="#3fb950" stroke-width="1.8" marker-end="url(#arrow-agg)" />
+
+  
+  <g transform="translate(40, 105)">
+    <rect x="0" y="0" width="210" height="120" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="210" height="44" rx="8" fill="#1f3a5f" />
+    <rect x="0" y="26" width="210" height="18" fill="#1f3a5f" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;entry&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">Program</text>
+    <line x1="0" y1="44" x2="210" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="66" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- static Main(args: string[])</text>
+    <text x="12" y="86" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">  creates GameEngine</text>
+    <text x="12" y="106" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">  calls engine.Run()</text>
+  </g>
+
+  <g transform="translate(320, 525)">
+    <rect x="0" y="0" width="330" height="235" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="330" height="44" rx="8" fill="#4a3520" />
+    <rect x="0" y="26" width="330" height="18" fill="#4a3520" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;static input&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">InputManager</text>
+    <line x1="0" y1="44" x2="330" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- CurrentKeys : Dictionary&lt;ConsoleKey, bool&gt;</text>
+    <text x="12" y="82" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- PreviousKeys : Dictionary&lt;ConsoleKey, bool&gt;</text>
+    <text x="12" y="100" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- FallbackHoldTimers : Dictionary&lt;ConsoleKey, float&gt;</text>
+    <text x="12" y="118" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- TrackedKeys : ConsoleKey[]</text>
+    <line x1="0" y1="128" x2="330" y2="128" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="148" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ static Update(deltaTime: float) : void</text>
+    <text x="12" y="166" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ static IsKeyDown(key: ConsoleKey) : bool</text>
+    <text x="12" y="184" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ static IsKeyPressed(key: ConsoleKey) : bool</text>
+    <text x="12" y="202" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- static GetAsyncKeyState(vKey: int) : short</text>
+    <text x="12" y="220" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- static MapToVirtualKey(key: ConsoleKey) : int</text>
+  </g>
+
+  <g transform="translate(40, 810)">
+    <rect x="0" y="0" width="260" height="230" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="260" height="44" rx="8" fill="#3b2952" />
+    <rect x="0" y="26" width="260" height="18" fill="#3b2952" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;struct&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">Vector2</text>
+    <line x1="0" y1="44" x2="260" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ X : float</text>
+    <text x="12" y="82" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Y : float</text>
+    <text x="12" y="100" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ static Zero : Vector2</text>
+    <text x="12" y="118" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Length : float</text>
+    <text x="12" y="136" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Normalized : Vector2</text>
+    <line x1="0" y1="146" x2="260" y2="146" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="166" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Vector2(x: float, y: float)</text>
+    <text x="12" y="184" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ static Dot(a: Vector2, b: Vector2) : float</text>
+    <text x="12" y="202" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Rotate(radians: float) : Vector2</text>
+    <text x="12" y="220" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ operators (+, -, *)</text>
+  </g>
+
+  <g transform="translate(730, 1075)">
+    <rect x="0" y="0" width="380" height="175" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="380" height="44" rx="8" fill="#4a3520" />
+    <rect x="0" y="26" width="380" height="18" fill="#4a3520" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;collision&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">SATPolygon</text>
+    <line x1="0" y1="44" x2="380" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Vertices : Vector2[]</text>
+    <line x1="0" y1="74" x2="380" y2="74" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="94" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ SATPolygon(vertices: Vector2[])</text>
+    <text x="12" y="112" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ static CreateBox(center, w, h, angleRad) : SATPolygon</text>
+    <text x="12" y="130" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ GetAxes() : Vector2[]</text>
+    <text x="12" y="148" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Project(axis: Vector2) : (float min, float max)</text>
+    <text x="12" y="166" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ static CheckCollision(a, b, out mtv: Vector2) : bool</text>
+  </g>
+
+  
+  <g transform="translate(320, 105)">
+    <rect x="0" y="0" width="330" height="340" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="330" height="44" rx="8" fill="#1f3a5f" />
+    <rect x="0" y="26" width="330" height="18" fill="#1f3a5f" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;core loop&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">GameEngine</text>
+    <line x1="0" y1="44" x2="330" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- _renderer : ConsoleRenderer (58x28)</text>
+    <text x="12" y="82" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- _juice : GameJuiceManager</text>
+    <text x="12" y="100" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- _state : GameState</text>
+    <text x="12" y="118" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- _player : Player</text>
+    <text x="12" y="136" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- _boss : TalosBoss</text>
+    <text x="12" y="154" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- _enemies, _platforms, _waveGates : List</text>
+    <text x="12" y="172" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- _projectiles, _hitboxes : List</text>
+    <text x="12" y="190" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- Checkpoints, Waves, _cameraX, _playTime</text>
+    <line x1="0" y1="200" x2="330" y2="200" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="220" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ GameEngine()</text>
+    <text x="12" y="238" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Run() : void</text>
+    <text x="12" y="256" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- BuildExpandedStage() / SpawnStageEnemies()</text>
+    <text x="12" y="274" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- UpdatePlaying(dt) / UpdateWaveProgression()</text>
+    <text x="12" y="292" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- UpdatePlayer(dt) / HandlePlayerAttacks()</text>
+    <text x="12" y="310" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- UpdateEnemies(dt) / UpdateBoss(dt)</text>
+    <text x="12" y="328" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- UpdateCombat(dt) / RenderPlaying() / RenderHUD()</text>
+  </g>
+
+  
+  <g transform="translate(730, 105)">
+    <rect x="0" y="0" width="380" height="145" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="380" height="44" rx="8" fill="#4a3520" />
+    <rect x="0" y="26" width="380" height="18" fill="#4a3520" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;double-buffer renderer&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">ConsoleRenderer</text>
+    <line x1="0" y1="44" x2="380" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ LogicalWidth : int, + LogicalHeight : int</text>
+    <text x="12" y="82" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ ConsoleWidth : int, + ConsoleHeight : int</text>
+    <text x="12" y="100" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ ShakeOffset : Vector2</text>
+    <line x1="0" y1="110" x2="380" y2="110" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="128" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ ConsoleRenderer(logicalWidth=58, logicalHeight=28)</text>
+    <text x="12" y="142" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Clear, DrawLogicalCell, DrawSprite, DrawText, SwapBuffers</text>
+  </g>
+
+  <g transform="translate(730, 270)">
+    <rect x="0" y="0" width="380" height="150" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="380" height="44" rx="8" fill="#4a3520" />
+    <rect x="0" y="26" width="380" height="18" fill="#4a3520" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;game feel&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">GameJuiceManager</text>
+    <line x1="0" y1="44" x2="380" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ HitstopTimer : float, + CurrentShakeOffset : Vector2</text>
+    <text x="12" y="82" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- _particles : List&lt;Particle&gt;, - _floatingTexts : List&lt;FloatingText&gt;</text>
+    <line x1="0" y1="92" x2="380" y2="92" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="110" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ TriggerHitstop(duration), + TriggerShake(intensity, duration)</text>
+    <text x="12" y="126" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ SpawnParticles(...), + SpawnFloatingText(...)</text>
+    <text x="12" y="142" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Update(rawDeltaTime) : bool, + Render(renderer, cameraX)</text>
+  </g>
+
+  <g transform="translate(730, 495)">
+    <rect x="0" y="0" width="380" height="255" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="380" height="44" rx="8" fill="#234936" />
+    <rect x="0" y="26" width="380" height="18" fill="#234936" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;entity&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">Player</text>
+    <line x1="0" y1="44" x2="380" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Position : Vector2, + Velocity : Vector2</text>
+    <text x="12" y="82" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Width : float (3.2f), + Height : float (3.0f)</text>
+    <text x="12" y="100" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Hp : int (100), + MaxHp : int (100), + FacingRight : bool</text>
+    <text x="12" y="118" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Energy : float (100f), + MaxEnergy : float (100f)</text>
+    <text x="12" y="136" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ IsGrounded, HasAirJump, IsGliding : bool</text>
+    <text x="12" y="154" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ DashTimer, DodgeTimer, InvincibleTimer, CombatCooldownTimer</text>
+    <text x="12" y="172" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ GroundComboStep, AirComboStep : int, + ComboResetTimer</text>
+    <text x="12" y="190" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Animator : SpriteAnimator</text>
+    <line x1="0" y1="202" x2="380" y2="202" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="222" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ ResetToCheckpoint(spawnPos: Vector2) : void</text>
+    <text x="12" y="242" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">  Controls: A/D, Space, W, L, F, J, K, S+K, Q, E</text>
+  </g>
+
+  <g transform="translate(730, 775)">
+    <rect x="0" y="0" width="380" height="260" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="380" height="44" rx="8" fill="#234936" />
+    <rect x="0" y="26" width="380" height="18" fill="#234936" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;boss entity&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">TalosBoss</text>
+    <line x1="0" y1="44" x2="380" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Position : Vector2, + Velocity : Vector2</text>
+    <text x="12" y="82" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Width : float (5.6f), + Height : float (6.0f)</text>
+    <text x="12" y="100" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Hp : int (500), + MaxHp : int (500), + IsPhase2 : bool</text>
+    <text x="12" y="118" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ State : TalosState, + FacingRight : bool</text>
+    <text x="12" y="136" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ StateTimer, HurtFlashTimer, DeathAnimTimer : float</text>
+    <text x="12" y="154" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ PatternIndex : int, + TurnaroundTriggered : bool</text>
+    <text x="12" y="172" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Animator : SpriteAnimator</text>
+    <line x1="0" y1="184" x2="380" y2="184" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="204" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ TalosBoss(pos: Vector2)</text>
+    <text x="12" y="222" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Reset(pos: Vector2) : void</text>
+    <text x="12" y="242" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">  Phases &amp; Patterns: Idle, Slam, Dash, Shockwave, CoreExposed</text>
+  </g>
+
+  
+  <g transform="translate(1175, 105)">
+    <rect x="0" y="0" width="350" height="165" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="350" height="44" rx="8" fill="#234936" />
+    <rect x="0" y="26" width="350" height="18" fill="#234936" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;vfx entity&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">Particle</text>
+    <line x1="0" y1="44" x2="350" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Position : Vector2</text>
+    <text x="12" y="82" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Velocity : Vector2</text>
+    <text x="12" y="100" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Life : float, + MaxLife : float</text>
+    <text x="12" y="118" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Glyph : string</text>
+    <text x="12" y="136" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Color : ConsoleColor</text>
+  </g>
+
+  <g transform="translate(1175, 290)">
+    <rect x="0" y="0" width="350" height="150" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="350" height="44" rx="8" fill="#234936" />
+    <rect x="0" y="26" width="350" height="18" fill="#234936" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;vfx entity&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">FloatingText</text>
+    <line x1="0" y1="44" x2="350" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Position : Vector2</text>
+    <text x="12" y="82" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Text : string</text>
+    <text x="12" y="100" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Life : float</text>
+    <text x="12" y="118" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Color : ConsoleColor</text>
+  </g>
+
+  <g transform="translate(1175, 470)">
+    <rect x="0" y="0" width="350" height="250" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="350" height="44" rx="8" fill="#234936" />
+    <rect x="0" y="26" width="350" height="18" fill="#234936" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;enemy entity&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">Enemy</text>
+    <line x1="0" y1="44" x2="350" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Type : EnemyType, + ActionState : EnemyActionState</text>
+    <text x="12" y="82" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ WaveIndex : int, + PreferredOffsetY : float</text>
+    <text x="12" y="100" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ HomeMinX : float, + HomeMaxX : float</text>
+    <text x="12" y="118" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Position : Vector2, + Velocity : Vector2</text>
+    <text x="12" y="136" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Width : float, + Height : float, + FacingRight : bool</text>
+    <text x="12" y="154" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Hp : int, + MaxHp : int, + IsDead : bool</text>
+    <text x="12" y="172" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ StateTimer, AttackCooldown, HurtFlashTimer : float</text>
+    <text x="12" y="190" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Animator : SpriteAnimator</text>
+    <line x1="0" y1="202" x2="350" y2="202" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="222" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Enemy(type, pos, waveIndex, homeMinX, homeMaxX, offsetY)</text>
+    <text x="12" y="240" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">  Types: Guardian, Harpy</text>
+  </g>
+
+  <g transform="translate(1175, 745)">
+    <rect x="0" y="0" width="350" height="235" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="350" height="44" rx="8" fill="#234936" />
+    <rect x="0" y="26" width="350" height="18" fill="#234936" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;terrain / gate&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">Platform</text>
+    <line x1="0" y1="44" x2="350" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ X, Y, BaseX, BaseY, Width, Height : float</text>
+    <text x="12" y="82" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Kind : PlatformKind, + IsGate : bool</text>
+    <text x="12" y="100" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ MoveRangeX, MoveRangeY, MoveSpeed, MovePhase : float</text>
+    <text x="12" y="118" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ DeltaMove : Vector2</text>
+    <text x="12" y="136" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ CrumbleDelay, RespawnDelay, CrumbleTimer, RespawnTimer</text>
+    <text x="12" y="154" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ IsTriggered, IsCollapsed : bool</text>
+    <line x1="0" y1="166" x2="350" y2="166" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="186" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Platform(x, y, w, h, kind, moveRx, moveRy, speed, phase)</text>
+    <text x="12" y="204" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Reset() : void, + Update(dt: float) : void</text>
+    <text x="12" y="222" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ TriggerCrumble() : void</text>
+  </g>
+
+  <g transform="translate(1175, 1005)">
+    <rect x="0" y="0" width="350" height="185" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="350" height="44" rx="8" fill="#4a3520" />
+    <rect x="0" y="26" width="350" height="18" fill="#4a3520" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;animation controller&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">SpriteAnimator</text>
+    <line x1="0" y1="44" x2="350" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ CurrentName : string, + IsFinished : bool</text>
+    <text x="12" y="82" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- _animations : Dictionary&lt;string, SpriteAnimation&gt;</text>
+    <text x="12" y="100" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">- _timer : float, - _frameIndex : int</text>
+    <line x1="0" y1="110" x2="350" y2="110" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="130" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ AddAnimation(anim: SpriteAnimation) : void</text>
+    <text x="12" y="148" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Play(name: string, restart: bool = false) : void</text>
+    <text x="12" y="166" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Update(deltaTime: float) : void</text>
+  </g>
+
+  
+  <g transform="translate(1580, 470)">
+    <rect x="0" y="0" width="300" height="190" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="300" height="44" rx="8" fill="#234936" />
+    <rect x="0" y="26" width="300" height="18" fill="#234936" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;combat entity&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">Projectile</text>
+    <line x1="0" y1="44" x2="300" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Position : Vector2, + Velocity : Vector2</text>
+    <text x="12" y="82" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Width : float (1.6f), + Height : float (0.8f)</text>
+    <text x="12" y="100" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Damage : int, + FromPlayer : bool</text>
+    <text x="12" y="118" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Life : float (2.2f), + Glyph : string</text>
+    <text x="12" y="136" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Color : ConsoleColor</text>
+  </g>
+
+  <g transform="translate(1580, 685)">
+    <rect x="0" y="0" width="300" height="210" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="300" height="44" rx="8" fill="#234936" />
+    <rect x="0" y="26" width="300" height="18" fill="#234936" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;combat entity&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">ActiveHitbox</text>
+    <line x1="0" y1="44" x2="300" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Polygon : SATPolygon</text>
+    <text x="12" y="82" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Damage : int, + Knockback : Vector2</text>
+    <text x="12" y="100" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ LaunchUp : bool, + FromPlayer : bool</text>
+    <text x="12" y="118" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Life : float</text>
+    <line x1="0" y1="130" x2="300" y2="130" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="150" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ ActiveHitbox(polygon, damage, knockback,</text>
+    <text x="12" y="168" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">    fromPlayer, life=0.14f, launchUp=false)</text>
+  </g>
+
+  <g transform="translate(1580, 965)">
+    <rect x="0" y="0" width="300" height="150" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="300" height="44" rx="8" fill="#4a3520" />
+    <rect x="0" y="26" width="300" height="18" fill="#4a3520" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;animation clip&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">SpriteAnimation</text>
+    <line x1="0" y1="44" x2="300" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Name : string</text>
+    <text x="12" y="82" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ FrameDuration : float</text>
+    <text x="12" y="100" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ Loop : bool</text>
+    <line x1="0" y1="110" x2="300" y2="110" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="130" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">+ SpriteAnimation(name, frames, duration, loop)</text>
+  </g>
+
+  <g transform="translate(1580, 105)">
+    <rect x="0" y="0" width="300" height="335" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+    <rect x="0" y="0" width="300" height="44" rx="8" fill="#3b2952" />
+    <rect x="0" y="26" width="300" height="18" fill="#3b2952" />
+    <text x="12" y="16" fill="#b8c4d0" font-family="DejaVu Sans Mono, monospace" font-size="10.5">&lt;&lt;enumerations&gt;&gt;</text>
+    <text x="12" y="35" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14.5" font-weight="bold">Game Enums</text>
+    <line x1="0" y1="44" x2="300" y2="44" stroke="#30363d" stroke-width="1.2" />
+    <text x="12" y="64" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">enum GameState</text>
+    <text x="22" y="82" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">Title, Playing, Paused, GameOver, Victory</text>
+    <text x="12" y="106" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">enum PlatformKind</text>
+    <text x="22" y="124" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">Solid, OneWay, Moving, Crumbling, Gate</text>
+    <text x="12" y="148" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">enum EnemyType</text>
+    <text x="22" y="166" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">Guardian, Harpy</text>
+    <text x="12" y="190" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">enum EnemyActionState</text>
+    <text x="22" y="208" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">Chase, Windup, Attack, Recover, Staggered</text>
+    <text x="12" y="232" fill="#e6edf3" font-family="DejaVu Sans Mono, monospace" font-size="11.5">enum TalosState</text>
+    <text x="22" y="250" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">Idle, SlamWindup, SlamActive, SlamRecover,</text>
+    <text x="22" y="268" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">DashWindup, DashActive, DashRecover,</text>
+    <text x="22" y="286" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">ShockwaveWindup, ShockwaveActive,</text>
+    <text x="22" y="304" fill="#8b949e" font-family="DejaVu Sans Mono, monospace" font-size="11.5">CoreExposed, Dead</text>
+  </g>
+</svg>

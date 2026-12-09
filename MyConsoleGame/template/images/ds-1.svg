@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+    <linearGradient id="accentBlue" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#818CF8" />
+    </linearGradient>
+    <style>
+      .title { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 28px; font-weight: 800; fill: #F8FAFC; }
+      .sub { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 14px; fill: #94A3B8; }
+      .sec { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 17px; font-weight: 700; fill: #E2E8F0; }
+      .txt { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 13px; fill: #CBD5E1; }
+      .mono { font-family: Consolas, "Courier New", monospace; font-size: 13px; font-weight: 700; fill: #F8FAFC; }
+      .mono-sm { font-family: Consolas, "Courier New", monospace; font-size: 12px; fill: #94A3B8; }
+    </style>
+  </defs>
+  <rect width="1200" height="720" fill="url(#bgGrad)" />
+  <rect x="40" y="28" width="1120" height="86" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <rect x="40" y="28" width="8" height="86" rx="4" fill="url(#accentBlue)" />
+  <text x="68" y="66" class="title">List&lt;T&gt; 자료구조 — .NET 9.0 2D 콘솔 액션 플랫포머</text>
+  <text x="68" y="94" class="sub">동적 개체 관리(적, 발판, 투사체, 히트박스, 파티클, 플로팅 텍스트) 및 연산 복잡도 구조</text>
+
+  <rect x="40" y="136" width="1120" height="215" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <text x="64" y="168" class="sec">1. 내부 연속 배열(T[])과 용량(Capacity) 확장 원리</text>
+  <text x="64" y="190" class="txt">개수(Count)가 용량(Capacity)을 넘으면 보통 2배 크기의 새 배열을 할당하고 기존 요소를 복사합니다.</text>
+  <text x="64" y="224" class="mono-sm">Before Add (Count = 4, Capacity = 4)</text>
+  <rect x="64" y="234" width="76" height="44" rx="8" fill="#0F172A" stroke="#38BDF8" stroke-width="2" /><text x="102" y="261" text-anchor="middle" class="mono">T[0]</text>
+  <rect x="148" y="234" width="76" height="44" rx="8" fill="#0F172A" stroke="#38BDF8" stroke-width="2" /><text x="186" y="261" text-anchor="middle" class="mono">T[1]</text>
+  <rect x="232" y="234" width="76" height="44" rx="8" fill="#0F172A" stroke="#38BDF8" stroke-width="2" /><text x="270" y="261" text-anchor="middle" class="mono">T[2]</text>
+  <rect x="316" y="234" width="76" height="44" rx="8" fill="#0F172A" stroke="#38BDF8" stroke-width="2" /><text x="354" y="261" text-anchor="middle" class="mono">T[3]</text>
+  <text x="502" y="224" class="mono-sm">After Add (Count = 5, Capacity = 8)</text>
+  <rect x="502" y="234" width="70" height="44" rx="8" fill="#0F172A" stroke="#34D399" stroke-width="2" /><text x="537" y="261" text-anchor="middle" class="mono">T[0]</text>
+  <rect x="578" y="234" width="70" height="44" rx="8" fill="#0F172A" stroke="#34D399" stroke-width="2" /><text x="613" y="261" text-anchor="middle" class="mono">T[1]</text>
+  <rect x="654" y="234" width="70" height="44" rx="8" fill="#0F172A" stroke="#34D399" stroke-width="2" /><text x="689" y="261" text-anchor="middle" class="mono">T[2]</text>
+  <rect x="730" y="234" width="70" height="44" rx="8" fill="#0F172A" stroke="#34D399" stroke-width="2" /><text x="765" y="261" text-anchor="middle" class="mono">T[3]</text>
+  <rect x="806" y="234" width="70" height="44" rx="8" fill="#134E4A" stroke="#2DD4BF" stroke-width="2" /><text x="841" y="261" text-anchor="middle" class="mono">T[4]*</text>
+  <text x="64" y="314" class="txt">* 캐시 친화적 연속 메모리 배치 덕분에 매 프레임 순회 속도가 빠르고, 개체 추가/제거가 유연합니다.</text>
+
+  <rect x="40" y="372" width="680" height="316" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <text x="64" y="404" class="sec">2. 게임 내 주요 활용 (GameEngine &amp; GameJuiceManager)</text>
+  <rect x="64" y="424" width="306" height="72" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5" /><text x="80" y="450" class="mono">List&lt;Enemy&gt; _enemies</text><text x="80" y="474" class="txt">수호병·하피 웨이브 소환, AI 갱신, 처치 제거</text>
+  <rect x="386" y="424" width="306" height="72" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5" /><text x="400" y="450" class="mono">List&lt;Platform&gt; _platforms / _waveGates</text><text x="400" y="474" class="txt">고정·원웨이·이동·붕괴 발판 및 웨이브 게이트</text>
+  <rect x="64" y="510" width="306" height="72" rx="10" fill="#0F172A" stroke="#818CF8" stroke-width="1.5" /><text x="80" y="536" class="mono">List&lt;Projectile&gt; _projectiles</text><text x="80" y="560" class="txt">원거리 투사체 이동, 수명 감소, 충돌 판정</text>
+  <rect x="386" y="510" width="306" height="72" rx="10" fill="#0F172A" stroke="#818CF8" stroke-width="1.5" /><text x="400" y="536" class="mono">List&lt;ActiveHitbox&gt; _hitboxes</text><text x="400" y="560" class="txt">공격 프레임 동안 SAT 다각형 판정 영역 관리</text>
+  <rect x="64" y="596" width="628" height="72" rx="10" fill="#0F172A" stroke="#34D399" stroke-width="1.5" /><text x="80" y="622" class="mono">List&lt;Particle&gt; _particles  /  List&lt;FloatingText&gt; _floatingTexts</text><text x="80" y="646" class="txt">타격 파편 파티클과 데미지·상태 플로팅 텍스트 생성, 수명 감쇠 및 렌더링</text>
+
+  <rect x="740" y="372" width="420" height="316" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <text x="764" y="404" class="sec">3. 주요 연산 및 시간 복잡도</text>
+  <rect x="764" y="424" width="372" height="44" rx="8" fill="#0F172A" stroke="#334155" /><text x="778" y="451" class="txt">인덱스 접근 (list[i])</text><text x="1120" y="451" text-anchor="end" class="mono">O(1)</text>
+  <rect x="764" y="476" width="372" height="44" rx="8" fill="#0F172A" stroke="#334155" /><text x="778" y="503" class="txt">끝에 추가 (Add)</text><text x="1120" y="503" text-anchor="end" class="mono">O(1) 분할상환</text>
+  <rect x="764" y="528" width="372" height="44" rx="8" fill="#0F172A" stroke="#334155" /><text x="778" y="555" class="txt">전체 순회 (foreach / for)</text><text x="1120" y="555" text-anchor="end" class="mono">O(n)</text>
+  <rect x="764" y="580" width="372" height="44" rx="8" fill="#0F172A" stroke="#334155" /><text x="778" y="607" class="txt">중간 삽입/삭제 (Insert / Remove)</text><text x="1120" y="607" text-anchor="end" class="mono">O(n)</text>
+</svg>

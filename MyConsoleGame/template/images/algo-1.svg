@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+    <linearGradient id="accentBlue" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#818CF8" />
+    </linearGradient>
+    <linearGradient id="accentGreen" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#2DD4BF" />
+    </linearGradient>
+    <style>
+      .title { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 24px; font-weight: 800; fill: #F8FAFC; }
+      .sub { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 14px; fill: #94A3B8; }
+      .sec { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 17px; font-weight: 700; fill: #E2E8F0; }
+      .txt { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 13px; fill: #CBD5E1; }
+      .mono { font-family: Consolas, "Courier New", monospace; font-size: 13px; font-weight: 700; fill: #F8FAFC; }
+      .mono-sm { font-family: Consolas, "Courier New", monospace; font-size: 12px; fill: #94A3B8; }
+      .mono-green { font-family: Consolas, "Courier New", monospace; font-size: 12px; font-weight: 700; fill: #34D399; }
+      .mono-blue { font-family: Consolas, "Courier New", monospace; font-size: 12px; font-weight: 700; fill: #38BDF8; }
+    </style>
+  </defs>
+
+  
+  <rect width="1200" height="720" fill="url(#bgGrad)" />
+
+  
+  <rect x="40" y="28" width="1120" height="86" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <rect x="40" y="28" width="8" height="86" rx="4" fill="url(#accentBlue)" />
+  <text x="68" y="65" class="title">SAT (분리축 정리) — 2D 볼록 다각형 충돌 판정 및 MTV 계산</text>
+  <text x="68" y="93" class="sub">변 법선축 투영 겹침 검사, 최소 관통 벡터(MTV) 산출 및 콘솔 액션 플랫포머 충돌 해소</text>
+
+  
+  <rect x="40" y="136" width="680" height="270" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <text x="64" y="168" class="sec">1. 법선축(Axis) 생성과 정점 투영(Projection) 원리</text>
+  <text x="64" y="190" class="txt">두 볼록 다각형 A, B의 모든 변에 수직인 단위 법선축 n을 구해 구간 [min, max]로 투영합니다.</text>
+
+  
+  <polygon points="110,235 205,222 230,305 125,325" fill="#0F172A" stroke="#38BDF8" stroke-width="2.2" />
+  <text x="168" y="278" text-anchor="middle" class="mono-blue">Poly A</text>
+
+  
+  <polygon points="200,255 295,242 320,325 215,345" fill="#134E4A" fill-opacity="0.55" stroke="#34D399" stroke-width="2.2" />
+  <text x="262" y="298" text-anchor="middle" class="mono-green">Poly B</text>
+
+  
+  <line x1="365" y1="295" x2="685" y2="295" stroke="#64748B" stroke-width="1.5" stroke-dasharray="5,4" />
+  <text x="685" y="284" text-anchor="end" class="mono-sm">Axis n</text>
+
+  
+  <line x1="395" y1="252" x2="395" y2="295" stroke="#38BDF8" stroke-width="1" stroke-dasharray="3,3" />
+  <line x1="555" y1="252" x2="555" y2="295" stroke="#38BDF8" stroke-width="1" stroke-dasharray="3,3" />
+  <rect x="395" y="242" width="160" height="14" rx="4" fill="#0F172A" stroke="#38BDF8" stroke-width="1.8" />
+  <text x="475" y="235" text-anchor="middle" class="mono-blue">Proj(A) [minA, maxA]</text>
+
+  
+  <line x1="465" y1="295" x2="465" y2="322" stroke="#34D399" stroke-width="1" stroke-dasharray="3,3" />
+  <line x1="635" y1="295" x2="635" y2="322" stroke="#34D399" stroke-width="1" stroke-dasharray="3,3" />
+  <rect x="465" y="314" width="170" height="14" rx="4" fill="#134E4A" stroke="#34D399" stroke-width="1.8" />
+  <text x="550" y="344" text-anchor="middle" class="mono-green">Proj(B) [minB, maxB]</text>
+
+  
+  <rect x="465" y="288" width="90" height="14" rx="3" fill="#818CF8" />
+  <text x="510" y="368" text-anchor="middle" class="mono-sm">겹침(Overlap): min(maxA, maxB) - max(minA, minB)</text>
+  <text x="64" y="392" class="txt">* 한 축이라도 분리되면 겹침 ≤ 0 → 즉시 비충돌 반환 / 모든 축에서 겹침 &gt; 0 → 충돌 판정</text>
+
+  
+  <rect x="740" y="136" width="420" height="270" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <text x="764" y="168" class="sec">2. MTV 산출 및 게임 내 활용</text>
+
+  <rect x="764" y="186" width="372" height="64" rx="10" fill="#0F172A" stroke="#818CF8" stroke-width="1.5" />
+  <text x="778" y="210" class="mono">MTV = 최소 겹침 축(axis) × 최소 깊이(depth)</text>
+  <text x="778" y="234" class="txt">가장 얕게 겹친 축 기준으로 위치를 밀어내 관통 해소</text>
+
+  <rect x="764" y="260" width="372" height="62" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5" />
+  <text x="778" y="284" class="mono">플레이어·적 · 발판 · 웨이브 게이트</text>
+  <text x="778" y="308" class="txt">이동 및 경사/발판 접촉 시 MTV로 충돌 보정</text>
+
+  <rect x="764" y="332" width="372" height="60" rx="10" fill="#0F172A" stroke="#34D399" stroke-width="1.5" />
+  <text x="778" y="356" class="mono">공격 ActiveHitbox · 투사체 판정</text>
+  <text x="778" y="378" class="txt">다각형 판정 영역과 대상 간 교차 여부 검사</text>
+
+  
+  <rect x="40" y="424" width="1120" height="268" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <text x="64" y="456" class="sec">3. 시간 복잡도 및 AABB 대비 선택 이유</text>
+
+  <rect x="64" y="476" width="340" height="84" rx="10" fill="#0F172A" stroke="#334155" />
+  <text x="78" y="502" class="txt">단일 다각형 쌍 판정 (변 수 V_A, V_B)</text>
+  <text x="78" y="532" class="mono">O(V_A + V_B)</text>
+  <text x="78" y="550" class="mono-sm">각 축마다 정점 투영 수행</text>
+
+  <rect x="424" y="476" width="340" height="84" rx="10" fill="#0F172A" stroke="#334155" />
+  <text x="438" y="502" class="txt">전체 대상 검사 (대상 수 N)</text>
+  <text x="438" y="532" class="mono">O(N · (V_A + V_B))</text>
+  <text x="438" y="550" class="mono-sm">프레임당 활성 개체·히트박스 대상</text>
+
+  <rect x="784" y="476" width="352" height="84" rx="10" fill="#134E4A" stroke="#34D399" stroke-width="1.5" />
+  <text x="798" y="502" class="txt">AABB 대비 장점</text>
+  <text x="798" y="532" class="mono-green">회전·경사·다각형 정밀 판정</text>
+  <text x="798" y="550" class="mono-sm">비축정렬 히트박스·경사면 오차 감소</text>
+
+  <rect x="64" y="576" width="1072" height="92" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.2" />
+  <text x="82" y="604" class="mono-sm">// 핵심 판정 흐름 요약</text>
+  <text x="82" y="628" class="mono">1) 다각형 A, B의 변 법선축 수집 → 2) 각 축에 정점 투영 [min, max] 계산 → 3) 겹침 구간 최솟값 갱신</text>
+  <text x="82" y="652" class="mono">4) 겹침 ≤ 0인 축 발견 시 false 반환 → 5) 모든 축 겹침 시 최소 겹침 축과 깊이로 MTV 계산 후 true 반환</text>
+</svg>

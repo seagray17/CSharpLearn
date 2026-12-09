@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+    <linearGradient id="accentBlue" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#818CF8" />
+    </linearGradient>
+    <linearGradient id="accentGreen" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#2DD4BF" />
+    </linearGradient>
+    <style>
+      .title { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 24px; font-weight: 800; fill: #F8FAFC; }
+      .sub { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 14px; fill: #94A3B8; }
+      .sec { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 17px; font-weight: 700; fill: #E2E8F0; }
+      .txt { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 13px; fill: #CBD5E1; }
+      .mono { font-family: Consolas, "Courier New", monospace; font-size: 13px; font-weight: 700; fill: #F8FAFC; }
+      .mono-sm { font-family: Consolas, "Courier New", monospace; font-size: 12px; fill: #94A3B8; }
+      .mono-green { font-family: Consolas, "Courier New", monospace; font-size: 12px; font-weight: 700; fill: #34D399; }
+      .mono-blue { font-family: Consolas, "Courier New", monospace; font-size: 12px; font-weight: 700; fill: #38BDF8; }
+      .mono-warn { font-family: Consolas, "Courier New", monospace; font-size: 12px; font-weight: 700; fill: #FBBF24; }
+    </style>
+  </defs>
+
+  
+  <rect width="1200" height="720" fill="url(#bgGrad)" />
+
+  
+  <rect x="40" y="28" width="1120" height="86" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <rect x="40" y="28" width="8" height="86" rx="4" fill="url(#accentBlue)" />
+  <text x="68" y="65" class="title">델타 타임 (Delta Time, Δt) — 프레임 독립적 시간 기반 루프 및 물리 보정</text>
+  <text x="68" y="93" class="sub">Stopwatch 경과 시간 산출, 클램핑(Clamp) 안전장치 및 이동·중력·쿨다운·애니메이션 동기화</text>
+
+  
+  <rect x="40" y="136" width="680" height="270" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <text x="64" y="168" class="sec">1. 프레임 간 경과 시간(Δt) 계산과 클램핑</text>
+  <text x="64" y="190" class="txt">직전 프레임과 현재 프레임의 경과 시간(초)을 구해 콘솔 렌더링 속도 편차와 무관한 일관성을 확보합니다.</text>
+
+  
+  <rect x="64" y="212" width="185" height="68" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.8" />
+  <text x="156" y="238" text-anchor="middle" class="mono-blue">Stopwatch / Tick</text>
+  <text x="156" y="260" text-anchor="middle" class="mono-sm">now - prevTime</text>
+
+  <line x1="255" y1="246" x2="287" y2="246" stroke="#38BDF8" stroke-width="2.5" />
+  <polygon points="287,240 299,246 287,252" fill="#38BDF8" />
+
+  <rect x="305" y="212" width="185" height="68" rx="10" fill="#0F172A" stroke="#818CF8" stroke-width="1.8" />
+  <text x="397" y="238" text-anchor="middle" class="mono">rawDt (초 단위)</text>
+  <text x="397" y="260" text-anchor="middle" class="mono-sm">예: 60FPS ≈ 0.0167s</text>
+
+  <line x1="496" y1="246" x2="528" y2="246" stroke="#34D399" stroke-width="2.5" />
+  <polygon points="528,240 540,246 528,252" fill="#34D399" />
+
+  <rect x="546" y="212" width="150" height="68" rx="10" fill="#134E4A" stroke="#34D399" stroke-width="1.8" />
+  <text x="621" y="238" text-anchor="middle" class="mono-green">dt = Clamp(rawDt)</text>
+  <text x="621" y="260" text-anchor="middle" class="mono-sm">maxDt 상한 제한</text>
+
+  
+  <rect x="64" y="294" width="632" height="94" rx="10" fill="#0F172A" stroke="#334155" stroke-width="1.2" />
+  <text x="80" y="320" class="mono">position += velocity * dt;      // 초당 속도(px 또는 단위/s) × 경과 시간(s)</text>
+  <text x="80" y="344" class="mono">velocity += gravity * dt;       // 중력 가속도 누적 및 낙하 속도 갱신</text>
+  <text x="80" y="370" class="mono-warn">* 디버그 중단·창 드래그 등으로 rawDt가 급증할 때 Clamp로 터널링·과이동 방지</text>
+
+  
+  <rect x="740" y="136" width="420" height="270" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <text x="764" y="168" class="sec">2. 게임 루프 내 주요 적용 항목</text>
+
+  <rect x="764" y="186" width="372" height="64" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5" />
+  <text x="778" y="210" class="mono">이동 · 중력 · 투사체 · 발판 이동</text>
+  <text x="778" y="234" class="txt">플레이어·적·발판·투사체 위치와 속도 적분</text>
+
+  <rect x="764" y="260" width="372" height="62" rx="10" fill="#0F172A" stroke="#818CF8" stroke-width="1.5" />
+  <text x="778" y="284" class="mono">쿨다운 · 히트스톱 · 수명 타이머</text>
+  <text x="778" y="308" class="txt">대시/공격 쿨다운, 히트박스·파티클·텍스트 수명 감쇠</text>
+
+  <rect x="764" y="332" width="372" height="60" rx="10" fill="#0F172A" stroke="#34D399" stroke-width="1.5" />
+  <text x="778" y="356" class="mono">SpriteAnimator 프레임 진행</text>
+  <text x="778" y="378" class="txt">클립 타이머 누적 및 프레임 인덱스 전환</text>
+
+  
+  <rect x="40" y="424" width="1120" height="268" rx="16" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+  <text x="64" y="456" class="sec">3. 연산 복잡도 및 설계 포인트</text>
+
+  <rect x="64" y="476" width="340" height="84" rx="10" fill="#0F172A" stroke="#334155" />
+  <text x="78" y="502" class="txt">프레임당 Δt 산출 및 적용</text>
+  <text x="78" y="532" class="mono">O(1) 산출 / O(N) 갱신</text>
+  <text x="78" y="550" class="mono-sm">dt 계산은 상수 시간, 활성 개체 순회 갱신</text>
+
+  <rect x="424" y="476" width="340" height="84" rx="10" fill="#0F172A" stroke="#334155" />
+  <text x="438" y="502" class="txt">프레임레이트 비의존성</text>
+  <text x="438" y="532" class="mono-blue">동일 시간 = 동일 이동거리</text>
+  <text x="438" y="550" class="mono-sm">콘솔 출력 부하 변동에도 체감 속도 유지</text>
+
+  <rect x="784" y="476" width="352" height="84" rx="10" fill="#134E4A" stroke="#34D399" stroke-width="1.5" />
+  <text x="798" y="502" class="txt">안정성 보완 장치</text>
+  <text x="798" y="532" class="mono-green">dt 상한 클램핑 + Hitstop</text>
+  <text x="798" y="550" class="mono-sm">급격한 dt 스파이크 차단 및 타격감 연출</text>
+
+  <rect x="64" y="576" width="1072" height="92" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.2" />
+  <text x="82" y="604" class="mono-sm">// GameEngine 프레임 갱신 흐름 요약</text>
+  <text x="82" y="628" class="mono">1) 경과 시간 측정(rawDt) 및 상한 클램핑(dt) → 2) 입력·쿨다운·타이머 갱신 → 3) 속도·중력·이동 적분</text>
+  <text x="82" y="652" class="mono">4) 충돌 판정(SAT/MTV) 및 상태 전환 → 5) 애니메이션 프레임 갱신 후 백버퍼 렌더링</text>
+</svg>
