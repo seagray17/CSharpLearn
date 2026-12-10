@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>원소 충돌 액션 RPG - 적 군단 상호 연쇄 충돌 에디션</title>
+<title>원소 충돌 액션 RPG - 질량 물리 & 연쇄 충돌 에디션</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
   body {
@@ -175,23 +175,24 @@
     </div>
 
     <div class="panel" style="text-align:right;">
-      <div style="font-weight:bold; font-size:14px; color:#ff7b72;">적 군단 상호 연쇄 충돌 강화 에디션</div>
+      <div style="font-weight:bold; font-size:14px; color:#ff7b72;">질량 법칙 & 지형 마찰력 물리 에디션</div>
       <div class="stat-row">이동: <b>WASD / 방향키</b> | 베기: <b>Space / 클릭</b> | 돌진: <b>Shift</b></div>
-      <div class="stat-row" style="color:#7ee787;">적들끼리 부딪히면 <b>속도 비례 대데미지 + 사방으로 튕겨 나감!</b></div>
+      <div class="stat-row" style="color:#7ee787;"><b>질량 비례 반사</b> 및 <b>빙판/늪지 마찰력</b>이 실시간 적용됩니다!</div>
       <div class="btn-group">
         <button id="spawn-enemy" class="hud-btn spawn-btn">적 소환 (+3기)</button>
         <button id="switch-shape" class="hud-btn shape-btn">모양 변신 (Q키)</button>
-        <button id="toggle-hitbox" class="hud-btn active">SAT & MTV: ON (H키)</button>
+        <button id="toggle-hitbox" class="hud-btn active">SAT & 질량: ON (H키)</button>
       </div>
     </div>
   </div>
 
   <div id="overlay">
-    <h1 id="overlay-title">원소 충돌 액션 RPG: 적 군단 상호 연쇄 충돌</h1>
+    <h1 id="overlay-title">원소 충돌 액션 RPG: 질량 물리 엔진</h1>
     <p id="overlay-desc">
-      적들이 서로를 밀어내고 충돌하며 스스로 체력을 깎는 <b>적 간 상호 물리 충돌(Enemy-to-Enemy SAT Physics)</b>이 대폭 강화되었습니다!<br>
-      플레이어가 적을 날려 다른 적과 부딪히게 만들거나, 폭발 배럴 및 별(★) 범퍼로 적 군단을 서로 충돌시켜 연쇄 폭발을 일으키세요.<br>
-      <b>[Q] 키</b>로 기체 모양을 실시간 변경하고, <b>[적 소환] 버튼</b>으로 대규모 난전을 벌여보세요!
+      객체별 <b>질량(Mass) 법칙</b>과 지형별 <b>마찰력(Friction)</b>이 완벽히 구현되었습니다!<br>
+      가벼운 잡몹은 가볍게 튕겨나가지만, 거대한 보스와 중장갑 탱커(무거운 질량)는 묵직하게 밀려납니다.<br>
+      빙판에서는 미끄러지고 늪지에서는 감속되는 리얼한 물리 법칙을 활용해 군단을 제압하세요!<br>
+      <b>[Q] 키</b>로 기체 모양을 변경하고 <b>[적 소환]</b>으로 난전을 즐기세요.
     </p>
     <button id="start-btn" class="start-btn">전투 시작</button>
   </div>
@@ -200,8 +201,8 @@
 <div id="legend">
   <div class="legend-item"><span class="dot" style="background:#2ea043;"></span>치유의 샘 (6각 방패형)</div>
   <div class="legend-item"><span class="dot" style="background:#da3633;"></span>용암 지대 (부등변 사다리꼴)</div>
-  <div class="legend-item"><span class="dot" style="background:#58a6ff;"></span>빙판 영역 (기울어진 평행사변형)</div>
-  <div class="legend-item"><span class="dot" style="background:#8957e5;"></span>독성 늪지 (비대칭 5각 다각형)</div>
+  <div class="legend-item"><span class="dot" style="background:#58a6ff;"></span>빙판 영역 (초미끄럼 마찰)</div>
+  <div class="legend-item"><span class="dot" style="background:#8957e5;"></span>독성 늪지 (고마찰 감속)</div>
   <div class="legend-item"><span class="dot" style="background:#d29922;"></span>분노의 제단 (길쭉한 마름모)</div>
   <div class="legend-item"><span class="dot" style="background:#3fb950; border:1px solid #fff;"></span>수호 결계 (정삼각형 결계)</div>
   <div class="legend-item"><span class="dot" style="background:#f778ba;"></span>탄성 범퍼 (톱니 별형 ★ SAT)</div>
@@ -226,7 +227,7 @@ const shapeNameEl = document.getElementById('shape-name');
 let showHitboxes = true;
 function toggleHitboxVisibility() {
   showHitboxes = !showHitboxes;
-  toggleHitboxBtn.textContent = `SAT & MTV: ${showHitboxes ? 'ON' : 'OFF'} (H키)`;
+  toggleHitboxBtn.textContent = `SAT & 질량: ${showHitboxes ? 'ON' : 'OFF'} (H키)`;
   toggleHitboxBtn.classList.toggle('active', showHitboxes);
 }
 toggleHitboxBtn.addEventListener('click', toggleHitboxVisibility);
@@ -239,7 +240,7 @@ let hitStop = 0;
 let satContacts = [];
 
 // ============================================================================
-// 기하학 변환 및 SAT (분리축 정리) 다중 볼록 다각형 충돌 엔진
+// 기하학 변환 및 SAT (분리축 정리) + 질량 물리 엔진
 // ============================================================================
 function transformLocalPoints(localPoints, cx, cy, angle, scale = 1) {
   const cos = Math.cos(angle);
@@ -479,61 +480,61 @@ function triggerShake(duration, intensity) {
 }
 
 // ============================================================================
-// 10가지 기하학 지형
+// 10가지 지형 (마찰력 계수 포함)
 // ============================================================================
 const zones = [
   {
-    id: 'heal', kind: 'custom', cx: 105, cy: 145, angle: 0.05, spin: 0,
+    id: 'heal', kind: 'custom', cx: 105, cy: 145, angle: 0.05, spin: 0, friction: 0.84,
     local: [{ x: -52, y: -48 }, { x: 42, y: -48 }, { x: 64, y: 0 }, { x: 42, y: 48 }, { x: -52, y: 48 }, { x: -62, y: 0 }],
     color: 'rgba(46, 160, 67, 0.28)', border: '#2ea043', label: '치유의 샘 (방패6각)'
   },
   {
-    id: 'lava1', kind: 'custom', cx: 315, cy: 170, angle: -0.15, spin: 0,
+    id: 'lava1', kind: 'custom', cx: 315, cy: 170, angle: -0.15, spin: 0, friction: 0.80,
     local: [{ x: -45, y: -48 }, { x: 55, y: -48 }, { x: 75, y: 48 }, { x: -65, y: 48 }],
     color: 'rgba(218, 54, 51, 0.34)', border: '#da3633', label: '용암 (사다리꼴)'
   },
   {
-    id: 'lava2', kind: 'custom', cx: 700, cy: 440, angle: 0.2, spin: 0,
+    id: 'lava2', kind: 'custom', cx: 700, cy: 440, angle: 0.2, spin: 0, friction: 0.80,
     local: [{ x: -65, y: -40 }, { x: 35, y: -55 }, { x: 78, y: 5 }, { x: 40, y: 55 }, { x: -58, y: 42 }],
     color: 'rgba(218, 54, 51, 0.34)', border: '#da3633', label: '용암 (비대칭5각)'
   },
   {
-    id: 'ice', kind: 'custom', cx: 500, cy: 317, angle: -0.05, spin: 0,
+    id: 'ice', kind: 'custom', cx: 500, cy: 317, angle: -0.05, spin: 0, friction: 0.985, // 초미끄럼 마찰 (낮은 저항)
     local: [{ x: -85, y: -68 }, { x: 115, y: -68 }, { x: 85, y: 68 }, { x: -115, y: 68 }],
-    color: 'rgba(88, 166, 255, 0.24)', border: '#58a6ff', label: '빙판 (평행사변형)'
+    color: 'rgba(88, 166, 255, 0.24)', border: '#58a6ff', label: '빙판 (초미끄럼 마찰)'
   },
   {
-    id: 'poison', kind: 'custom', cx: 215, cy: 455, angle: 0.1, spin: 0,
+    id: 'poison', kind: 'custom', cx: 215, cy: 455, angle: 0.1, spin: 0, friction: 0.65, // 고마찰 (급격한 감속)
     local: [{ x: -70, y: -35 }, { x: 0, y: -68 }, { x: 72, y: -28 }, { x: 64, y: 45 }, { x: -15, y: 65 }, { x: -76, y: 30 }],
-    color: 'rgba(137, 87, 229, 0.28)', border: '#8957e5', label: '독성 늪지 (불규칙6각)'
+    color: 'rgba(137, 87, 229, 0.28)', border: '#8957e5', label: '독성 늪지 (고마찰 감속)'
   },
   {
-    id: 'rage', kind: 'custom', cx: 730, cy: 160, angle: -0.25, spin: 0,
+    id: 'rage', kind: 'custom', cx: 730, cy: 160, angle: -0.25, spin: 0, friction: 0.84,
     local: [{ x: 0, y: -66 }, { x: 58, y: -8 }, { x: 0, y: 66 }, { x: -58, y: -8 }],
     color: 'rgba(210, 153, 34, 0.30)', border: '#d29922', label: '분노 제단 (연꼴)'
   },
   {
-    id: 'shield', kind: 'regular', cx: 500, cy: 122, r: 64, sides: 3, angle: -Math.PI / 2, spin: 0,
+    id: 'shield', kind: 'regular', cx: 500, cy: 122, r: 64, sides: 3, angle: -Math.PI / 2, spin: 0, friction: 0.84,
     color: 'rgba(63, 185, 80, 0.22)', border: '#3fb950', label: '수호 결계 (삼각형)'
   },
   {
-    id: 'vortex', kind: 'cross', cx: 500, cy: 495, armLen: 72, armThick: 26, angle: 0, spin: 0.7,
+    id: 'vortex', kind: 'cross', cx: 500, cy: 495, armLen: 72, armThick: 26, angle: 0, spin: 0.7, friction: 0.80,
     color: 'rgba(163, 113, 247, 0.28)', border: '#a371f7', label: '소용돌이 (+)'
   },
   {
-    id: 'trampoline1', kind: 'star', cx: 345, cy: 315, outerR: 34, innerR: 15, points: 5, angle: 0, spin: 1.8,
+    id: 'trampoline1', kind: 'star', cx: 345, cy: 315, outerR: 34, innerR: 15, points: 5, angle: 0, spin: 1.8, friction: 0.90,
     color: 'rgba(247, 120, 186, 0.45)', border: '#f778ba', label: '범퍼 ★'
   },
   {
-    id: 'trampoline2', kind: 'star', cx: 655, cy: 315, outerR: 34, innerR: 15, points: 5, angle: 0.4, spin: -1.8,
+    id: 'trampoline2', kind: 'star', cx: 655, cy: 315, outerR: 34, innerR: 15, points: 5, angle: 0.4, spin: -1.8, friction: 0.90,
     color: 'rgba(247, 120, 186, 0.45)', border: '#f778ba', label: '범퍼 ★'
   },
   {
-    id: 'portalA', kind: 'arrow', cx: 85, cy: 540, r: 32, angle: -0.7, spin: 1.2,
+    id: 'portalA', kind: 'arrow', cx: 85, cy: 540, r: 32, angle: -0.7, spin: 1.2, friction: 0.84,
     color: 'rgba(57, 211, 83, 0.38)', border: '#39d353', label: '포탈 A', target: { x: 910, y: 110 }
   },
   {
-    id: 'portalB', kind: 'arrow', cx: 910, cy: 110, r: 32, angle: 2.4, spin: -1.2,
+    id: 'portalB', kind: 'arrow', cx: 910, cy: 110, r: 32, angle: 2.4, spin: -1.2, friction: 0.84,
     color: 'rgba(57, 211, 83, 0.38)', border: '#39d353', label: '포탈 B', target: { x: 85, y: 540 }
   }
 ];
@@ -573,31 +574,31 @@ function getZoneVisualOutline(z) {
 }
 
 // ============================================================================
-// 플레이어 모양 프리셋 (Q키 변신)
+// 플레이어 모양 프리셋 (Q키 변신, 질량 설정)
 // ============================================================================
 const playerPresets = [
   {
-    name: '전투기 쐐기형 (5각)',
+    name: '전투기 쐐기형 (5각, 질량 10)', mass: 10,
     getParts: (x, y, ang) => [transformLocalPoints([{ x: 24, y: 0 }, { x: 4, y: -15 }, { x: -18, y: -11 }, { x: -18, y: 11 }, { x: 4, y: 15 }], x, y, ang)],
     getOutline: (x, y, ang) => transformLocalPoints([{ x: 24, y: 0 }, { x: 4, y: -15 }, { x: -18, y: -11 }, { x: -18, y: 11 }, { x: 4, y: 15 }], x, y, ang)
   },
   {
-    name: '쌍날 화살촉 (오목 4각)',
+    name: '쌍날 화살촉 (질량 8)', mass: 8,
     getParts: (x, y, ang) => createArrowConvexParts(x, y, 22, ang),
     getOutline: (x, y, ang) => transformLocalPoints([{ x: 22, y: 0 }, { x: -20, y: -18 }, { x: -6, y: 0 }, { x: -20, y: 18 }], x, y, ang)
   },
   {
-    name: '회전 십자가 배틀십 (+)',
+    name: '헤비 배틀십 (+) (질량 18)', mass: 18,
     getParts: (x, y, ang) => createCrossConvexParts(x, y, 22, 8, ang),
     getOutline: (x, y, ang) => createCrossOutline(x, y, 22, 8, ang)
   },
   {
-    name: '예리한 삼각 창 (3각)',
+    name: '예리한 삼각 창 (질량 7)', mass: 7,
     getParts: (x, y, ang) => [transformLocalPoints([{ x: 26, y: 0 }, { x: -18, y: -17 }, { x: -18, y: 17 }], x, y, ang)],
     getOutline: (x, y, ang) => transformLocalPoints([{ x: 26, y: 0 }, { x: -18, y: -17 }, { x: -18, y: 17 }], x, y, ang)
   },
   {
-    name: '스타 쉴드 (5각 별 ★)',
+    name: '스타 쉴드 (질량 12)', mass: 12,
     getParts: (x, y, ang) => createStarConvexParts(x, y, 23, 10, 5, ang),
     getOutline: (x, y, ang) => createStarOutline(x, y, 23, 10, 5, ang)
   }
@@ -608,6 +609,7 @@ function cyclePlayerShape() {
   currentPresetIdx = (currentPresetIdx + 1) % playerPresets.length;
   shapeNameEl.textContent = playerPresets[currentPresetIdx].name;
   if (player) {
+    player.mass = playerPresets[currentPresetIdx].mass;
     spawnParticles(player.x, player.y, '#79c0ff', 14, 1.2);
     addFloatingText(player.x, player.y - 24, `변신: ${playerPresets[currentPresetIdx].name}`, '#79c0ff', 14);
   }
@@ -638,7 +640,7 @@ function getPlayerSlashParts() {
 }
 
 // ============================================================================
-// 몬스터 / 배럴 / 보석 정의
+// 몬스터 / 배럴 / 보석 정의 (질량 속성 부여)
 // ============================================================================
 function getEnemyConvexParts(e) {
   if (e.shapeType === 'triangle') {
@@ -677,6 +679,7 @@ function initGame() {
   player = {
     x: 105, y: 145, r: 20,
     vx: 0, vy: 0,
+    mass: playerPresets[0].mass,
     hp: 120, maxHp: 120,
     baseAtk: 18,
     gems: 0,
@@ -701,18 +704,18 @@ function initGame() {
   ];
 
   barrels = [
-    { x: 315, y: 170, r: 17, blastR: 145, angle: 0, active: true, respawnTimer: 0 },
-    { x: 700, y: 440, r: 17, blastR: 145, angle: 0.4, active: true, respawnTimer: 0 },
-    { x: 500, y: 315, r: 17, blastR: 145, angle: 0.8, active: true, respawnTimer: 0 }
+    { x: 315, y: 170, r: 17, blastR: 145, mass: 15, angle: 0, active: true, respawnTimer: 0 },
+    { x: 700, y: 440, r: 17, blastR: 145, mass: 15, angle: 0.4, active: true, respawnTimer: 0 },
+    { x: 500, y: 315, r: 17, blastR: 145, mass: 15, angle: 0.8, active: true, respawnTimer: 0 }
   ];
 
   enemies = [
-    createEnemy('다이아 슬라임', 300, 290, 18, 'diamond', 48, 8, 1.5, '#56d364'),
-    createEnemy('방패 슬라임', 220, 480, 18, 'shield', 54, 8, 1.45, '#3fb950'),
-    createEnemy('화염 삼각 임프', 680, 200, 19, 'triangle', 68, 13, 2.0, '#ff7b72'),
-    createEnemy('화염 삼각 임프', 740, 430, 19, 'triangle', 68, 13, 2.0, '#ff7b72'),
-    createEnemy('빙결 방패 기사', 500, 290, 22, 'shield', 95, 16, 1.4, '#79c0ff'),
-    createEnemy('십자가 군주 BOSS (+)', 860, 480, 34, 'crossBoss', 340, 24, 1.35, '#d2a8ff', true)
+    createEnemy('다이아 슬라임', 300, 290, 18, 'diamond', 8, 48, 8, 1.5, '#56d364'),
+    createEnemy('방패 슬라임', 220, 480, 18, 'shield', 14, 54, 8, 1.45, '#3fb950'),
+    createEnemy('화염 삼각 임프', 680, 200, 19, 'triangle', 7, 68, 13, 2.0, '#ff7b72'),
+    createEnemy('화염 삼각 임프', 740, 430, 19, 'triangle', 7, 68, 13, 2.0, '#ff7b72'),
+    createEnemy('빙결 방패 기사', 500, 290, 22, 'shield', 16, 95, 16, 1.4, '#79c0ff'),
+    createEnemy('십자가 군주 BOSS (+)', 860, 480, 34, 'crossBoss', 45, 340, 24, 1.35, '#d2a8ff', true)
   ];
 
   shockwaves = [];
@@ -727,15 +730,15 @@ function initGame() {
 
 function spawnExtraEnemies() {
   const types = [
-    { name: '스파이크 드론', r: 16, shape: 'triangle', hp: 40, atk: 9, speed: 2.2, col: '#ffa657' },
-    { name: '중장갑 탱커', r: 24, shape: 'shield', hp: 110, atk: 18, speed: 1.1, col: '#3fb950' },
-    { name: '오색 펜타곤', r: 19, shape: 'polygon', hp: 60, atk: 12, speed: 1.7, col: '#f778ba' }
+    { name: '스파이크 드론', r: 16, shape: 'triangle', mass: 6, hp: 40, atk: 9, speed: 2.2, col: '#ffa657' },
+    { name: '중장갑 탱커', r: 24, shape: 'shield', mass: 22, hp: 110, atk: 18, speed: 1.1, col: '#3fb950' },
+    { name: '오색 펜타곤', r: 19, shape: 'polygon', mass: 10, hp: 60, atk: 12, speed: 1.7, col: '#f778ba' }
   ];
   for (let i = 0; i < 3; i++) {
     const t = types[Math.floor(Math.random() * types.length)];
     const ex = 200 + Math.random() * 600;
     const ey = 150 + Math.random() * 320;
-    const e = createEnemy(t.name, ex, ey, t.r, t.shape, t.hp, t.atk, t.speed, t.col);
+    const e = createEnemy(t.name, ex, ey, t.r, t.shape, t.mass, t.hp, t.atk, t.speed, t.col);
     e.vx = (Math.random() - 0.5) * 8;
     e.vy = (Math.random() - 0.5) * 8;
     e.launchedByPlayer = true;
@@ -744,14 +747,14 @@ function spawnExtraEnemies() {
   }
   playSound('portal');
   triggerShake(0.2, 5);
-  addFloatingText(500, 80, '적 군단 증원! (상호 충돌 격화)', '#ff7b72', 18);
+  addFloatingText(500, 80, '적 군단 증원! (질량 충돌 격화)', '#ff7b72', 18);
   updateHUD();
 }
 spawnEnemyBtn.addEventListener('click', spawnExtraEnemies);
 
-function createEnemy(name, x, y, r, shapeType, maxHp, atk, speed, color, isBoss = false) {
+function createEnemy(name, x, y, r, shapeType, mass, maxHp, atk, speed, color, isBoss = false) {
   return {
-    name, x, y, r, shapeType,
+    name, x, y, r, shapeType, mass,
     angle: Math.random() * Math.PI,
     spinSpeed: (Math.random() - 0.5) * 1.8,
     aggroR: 500,
@@ -809,7 +812,7 @@ function triggerBarrelExplosion(barrel) {
   spawnParticles(barrel.x, barrel.y, '#ffa657', 35, 1.8);
   spawnParticles(barrel.x, barrel.y, '#ff7b72', 20, 1.4);
   spawnShockwave(barrel.x, barrel.y, barrel.blastR, '#ffa657');
-  addFloatingText(barrel.x, barrel.y - 20, 'SAT 대폭발!!', '#ffa657', 20);
+  addFloatingText(barrel.x, barrel.y - 20, '질량 폭발파동!!', '#ffa657', 20);
 
   const blastParts = getBarrelBlastParts(barrel);
 
@@ -823,7 +826,7 @@ function triggerBarrelExplosion(barrel) {
       e.hitFlash = 0.25;
       e.collideFlash = 0.25;
       e.launchedByPlayer = true;
-      const force = e.isBoss ? 10 : 22;
+      const force = (22 / e.mass) * 12;
       e.vx += satRes.normal.x * force;
       e.vy += satRes.normal.y * force;
       addFloatingText(e.x, e.y - e.r, `-${dmg}`, '#ffa657', 18);
@@ -835,7 +838,7 @@ function triggerBarrelExplosion(barrel) {
 function applyZoneEffects(ent, entParts, isPlayer, dt) {
   const active = [];
   let speedMult = 1.0;
-  let friction = 0.84;
+  let zoneFriction = 0.84;
   let hasShield = false;
   let hasRage = false;
 
@@ -845,6 +848,7 @@ function applyZoneEffects(ent, entParts, isPlayer, dt) {
     if (!satRes.collided) continue;
 
     active.push(z.id);
+    zoneFriction = Math.max(zoneFriction, z.friction); // 지형 고유 마찰력 적용
 
     switch (z.id) {
       case 'heal':
@@ -876,7 +880,6 @@ function applyZoneEffects(ent, entParts, isPlayer, dt) {
 
       case 'ice':
         speedMult *= 1.55;
-        friction = 0.965;
         break;
 
       case 'poison':
@@ -906,7 +909,7 @@ function applyZoneEffects(ent, entParts, isPlayer, dt) {
       case 'trampoline2': {
         ent.x += satRes.normal.x * satRes.overlap;
         ent.y += satRes.normal.y * satRes.overlap;
-        const bounceForce = isPlayer ? 17 : 24;
+        const bounceForce = (isPlayer ? 17 : 24) * (15 / ent.mass);
         ent.vx = satRes.normal.x * bounceForce;
         ent.vy = satRes.normal.y * bounceForce;
         ent.collideFlash = 0.25;
@@ -951,7 +954,7 @@ function applyZoneEffects(ent, entParts, isPlayer, dt) {
     }
   }
 
-  return { active, speedMult, friction, hasShield, hasRage };
+  return { active, speedMult, zoneFriction, hasShield, hasRage };
 }
 
 function triggerAttack() {
@@ -983,7 +986,7 @@ function triggerAttack() {
       e.hitFlash = 0.16;
       e.collideFlash = 0.25;
       e.launchedByPlayer = true;
-      const knockback = e.isBoss ? 8 : 19;
+      const knockback = (19 / e.mass) * player.mass * 0.9;
       e.vx += satRes.normal.x * knockback;
       e.vy += satRes.normal.y * knockback;
       spawnParticles(e.x, e.y, isRage ? '#ffa657' : '#ffffff', 12, 1.2);
@@ -1002,11 +1005,11 @@ function triggerDash() {
   player.dashTimer = 0.22;
   player.dashCooldown = 1.1;
   player.invulnTimer = 0.3;
-  player.vx = player.facing.x * 18;
-  player.vy = player.facing.y * 18;
+  player.vx = player.facing.x * (18 * (15 / player.mass));
+  player.vy = player.facing.y * (18 * (15 / player.mass));
   playSound('bounce');
   spawnParticles(player.x, player.y, '#58a6ff', 14, 1.2);
-  addFloatingText(player.x, player.y - 20, '다각형 돌격!', '#58a6ff', 14);
+  addFloatingText(player.x, player.y - 20, '질량 돌격!', '#58a6ff', 14);
 }
 
 function clampPolygonToScreen(entity, parts) {
@@ -1079,13 +1082,15 @@ function update(dt) {
   player.activeZones = pZone.active;
 
   if (player.dashTimer <= 0) {
-    const moveAccel = 1.05 * pZone.speedMult;
+    const moveAccel = (1.1 / (player.mass * 0.1)) * pZone.speedMult;
     player.vx += ix * moveAccel;
     player.vy += iy * moveAccel;
   }
 
-  player.vx *= pZone.friction;
-  player.vy *= pZone.friction;
+  // 질량과 마찰력을 반영한 서서히 멈추는 물리 법칙 (Friction & Damping)
+  const playerDamping = Math.pow(pZone.zoneFriction, dt * 60);
+  player.vx *= playerDamping;
+  player.vy *= playerDamping;
   player.x += player.vx;
   player.y += player.vy;
 
@@ -1109,7 +1114,7 @@ function update(dt) {
     }
   });
 
-  // 폭발 배럴 충돌
+  // 폭발 배럴 충돌 (질량 교환)
   barrels.forEach(b => {
     if (!b.active) return;
     const bParts = getBarrelConvexParts(b);
@@ -1120,8 +1125,8 @@ function update(dt) {
       if (player.dashTimer > 0) {
         triggerBarrelExplosion(b);
       } else {
-        player.x += satRes.normal.x * satRes.overlap;
-        player.y += satRes.normal.y * satRes.overlap;
+        player.x += satRes.normal.x * satRes.overlap * 0.5;
+        player.y += satRes.normal.y * satRes.overlap * 0.5;
         player.vx += satRes.normal.x * 3;
         player.vy += satRes.normal.y * 3;
       }
@@ -1129,7 +1134,7 @@ function update(dt) {
   });
 
   // ==========================================================================
-  // 적 군단 위치 업데이트, 지형 효과 및 충돌 물리 연산
+  // 적 군단 위치 업데이트, 질량 및 마찰력 물리 연산
   // ==========================================================================
   for (let i = enemies.length - 1; i >= 0; i--) {
     const e = enemies[i];
@@ -1149,15 +1154,16 @@ function update(dt) {
     const speedMag = Math.hypot(e.vx, e.vy);
     if (speedMag < 3.2) e.launchedByPlayer = false;
 
-    // 적 AI 추적
+    // 적 AI 추적 (질량 반비례 가속)
     if (dist < e.aggroR && speedMag < 5.5) {
-      const chaseAccel = (e.speed * 0.15) * eZone.speedMult;
+      const chaseAccel = ((e.speed * 0.16) / (e.mass * 0.08)) * eZone.speedMult;
       e.vx += (dx / (dist || 1)) * chaseAccel;
       e.vy += (dy / (dist || 1)) * chaseAccel;
     }
 
-    e.vx *= eZone.friction;
-    e.vy *= eZone.friction;
+    const enemyDamping = Math.pow(eZone.zoneFriction, dt * 60);
+    e.vx *= enemyDamping;
+    e.vy *= enemyDamping;
     e.x += e.vx;
     e.y += e.vy;
 
@@ -1183,7 +1189,7 @@ function update(dt) {
       }
     });
 
-    // 1. 플레이어 다각형 vs 적 다각형 복합 SAT 충돌
+    // 1. 플레이어 vs 적 질량 기반 탄성 충돌
     pParts = getPlayerConvexParts();
     const peSat = satMultiConvexIntersect(pParts, eParts);
     if (peSat.collided) {
@@ -1191,45 +1197,52 @@ function update(dt) {
       e.collideFlash = 0.25;
       recordSatContact(peSat, '#ffe600');
 
-      player.x += peSat.normal.x * (peSat.overlap * 0.5);
-      player.y += peSat.normal.y * (peSat.overlap * 0.5);
-      e.x -= peSat.normal.x * (peSat.overlap * 0.5);
-      e.y -= peSat.normal.y * (peSat.overlap * 0.5);
+      // 질량 비율에 따른 위치 분리 (무거운 쪽이 적게 밀림)
+      const totalMass = player.mass + e.mass;
+      const ratioP = e.mass / totalMass;
+      const ratioE = player.mass / totalMass;
+
+      player.x += peSat.normal.x * peSat.overlap * ratioP;
+      player.y += peSat.normal.y * peSat.overlap * ratioP;
+      e.x -= peSat.normal.x * peSat.overlap * ratioE;
+      e.y -= peSat.normal.y * peSat.overlap * ratioE;
 
       if (player.dashTimer > 0) {
         const dashDmg = 28 + player.gems * 6;
         e.hp -= dashDmg;
         e.hitFlash = 0.2;
         e.launchedByPlayer = true;
-        const slamForce = e.isBoss ? 12 : 24;
+        const slamForce = (24 / e.mass) * player.mass;
         e.vx = -peSat.normal.x * slamForce;
         e.vy = -peSat.normal.y * slamForce;
-        player.vx = peSat.normal.x * 5;
-        player.vy = peSat.normal.y * 5;
+        player.vx = peSat.normal.x * (5 * (e.mass / player.mass));
+        player.vy = peSat.normal.y * (5 * (e.mass / player.mass));
         player.dashTimer = 0;
         hitStop = 0.04;
         playSound('hit');
         triggerShake(0.18, 7);
         spawnParticles(e.x, e.y, '#58a6ff', 16, 1.3);
-        addFloatingText(e.x, e.y - e.r, `SAT 박치기! -${dashDmg}`, '#58a6ff', 17);
+        addFloatingText(e.x, e.y - e.r, `질량 박치기! -${dashDmg}`, '#58a6ff', 17);
         incrementCombo(e.x, e.y);
       } else if (!pZone.hasShield && player.invulnTimer <= 0) {
         player.hp -= e.atk;
         player.invulnTimer = 0.75;
-        player.vx = peSat.normal.x * 9;
-        player.vy = peSat.normal.y * 9;
+        const recoil = (9 / player.mass) * e.mass;
+        player.vx = peSat.normal.x * recoil;
+        player.vy = peSat.normal.y * recoil;
         playSound('hit');
         triggerShake(0.16, 6);
         spawnParticles(player.x, player.y, '#f85149', 12);
         addFloatingText(player.x, player.y - 22, `-${e.atk}`, '#f85149', 16);
       } else if (pZone.hasShield) {
-        e.vx = -peSat.normal.x * 12;
-        e.vy = -peSat.normal.y * 12;
+        const reflectForce = 14 * (15 / e.mass);
+        e.vx = -peSat.normal.x * reflectForce;
+        e.vy = -peSat.normal.y * reflectForce;
         addFloatingText(player.x, player.y - 24, '결계 반사!', '#3fb950', 14);
       }
     }
 
-    // 2. [강화된 기능] 적 군단 ↔ 적 군단 상호 연쇄 충돌 (Enemy vs Enemy SAT Physics)
+    // 2. 적 군단 ↔ 적 군단 상호 질량 운동량 교환 물리 충돌 (Momentum Exchange)
     eParts = getEnemyConvexParts(e);
     for (let j = i - 1; j >= 0; j--) {
       const other = enemies[j];
@@ -1241,29 +1254,29 @@ function update(dt) {
         other.collideFlash = 0.25;
         recordSatContact(eeSat, '#ff7b72');
 
-        // 위치 분리 (MTV의 절반씩 양측 밀어내기)
-        const pushRatio = e.isBoss ? 0.3 : (other.isBoss ? 0.7 : 0.5);
-        e.x -= eeSat.normal.x * (eeSat.overlap * (1 - pushRatio));
-        e.y -= eeSat.normal.y * (eeSat.overlap * (1 - pushRatio));
-        other.x += eeSat.normal.x * (eeSat.overlap * pushRatio);
-        other.y += eeSat.normal.y * (eeSat.overlap * pushRatio);
+        // 질량 가중치 기반 위치 분리 (MTV)
+        const sumM = e.mass + other.mass;
+        const rE = other.mass / sumM;
+        const rOther = e.mass / sumM;
 
-        // 상대 속도 및 운동량 교환 물리 반사
-        const relVx = e.vx - other.vx;
-        const relVy = e.vy - other.vy;
-        const relSpeed = Math.hypot(relVx, relVy);
+        e.x -= eeSat.normal.x * (eeSat.overlap * rE);
+        e.y -= eeSat.normal.y * (eeSat.overlap * rE);
+        other.x += eeSat.normal.x * (eeSat.overlap * rOther);
+        other.y += eeSat.normal.y * (eeSat.overlap * rOther);
 
-        // 탄성 반사 벡터 적용
-        const bounceScale = 1.15;
-        const tempVx = e.vx; const tempVy = e.vy;
-        e.vx = other.vx * 0.75 + eeSat.normal.x * relSpeed * 0.5 * bounceScale;
-        e.vy = other.vy * 0.75 + eeSat.normal.y * relSpeed * 0.5 * bounceScale;
-        other.vx = tempVx * 0.75 - eeSat.normal.x * relSpeed * 0.5 * bounceScale;
-        other.vy = tempVy * 0.75 - eeSat.normal.y * relSpeed * 0.5 * bounceScale;
+        // 정밀한 2차원 질량 탄성 충돌 공식 (Momentum Conservation)
+        const kx = e.vx - other.vx;
+        const ky = e.vy - other.vy;
+        const p = 2 * (eeSat.normal.x * kx + eeSat.normal.y * ky) / sumM;
 
-        // 충돌 속도가 일정 이상일 때 대데미지 및 연쇄 폭발 발생!
-        if (relSpeed > 4.5 && e.slamCooldown <= 0 && other.slamCooldown <= 0) {
-          const clashDmg = Math.round(relSpeed * 3.5) + (e.launchedByPlayer || other.launchedByPlayer ? 18 : 6);
+        e.vx -= p * other.mass * eeSat.normal.x * 1.1;
+        e.vy -= p * other.mass * eeSat.normal.y * 1.1;
+        other.vx += p * e.mass * eeSat.normal.x * 1.1;
+        other.vy += p * e.mass * eeSat.normal.y * 1.1;
+
+        const impactSpeed = Math.hypot(kx, ky);
+        if (impactSpeed > 4.0 && e.slamCooldown <= 0 && other.slamCooldown <= 0) {
+          const clashDmg = Math.round(impactSpeed * 3.0) + (e.launchedByPlayer || other.launchedByPlayer ? 14 : 5);
           e.hp -= clashDmg;
           other.hp -= clashDmg;
           e.hitFlash = 0.2;
@@ -1279,7 +1292,7 @@ function update(dt) {
           const midY = (e.y + other.y) * 0.5;
           spawnShockwave(midX, midY, 55, '#ff7b72');
           spawnParticles(midX, midY, '#ff7b72', 10);
-          addFloatingText(midX, midY - 18, `적끼리 충돌! -${clashDmg}`, '#ff7b72', 15);
+          addFloatingText(midX, midY - 18, `질량 충돌! -${clashDmg}`, '#ff7b72', 15);
           incrementCombo(midX, midY);
         }
       }
@@ -1344,8 +1357,7 @@ function updateHUD() {
   document.getElementById('dash-fill').style.width = `${dashRatio * 100}%`;
 
   const isRage = player.activeZones.includes('rage');
-  const totalAtk = (player.baseAtk + player.gems * 10) * (isRage ? 2 : 1);
-  document.getElementById('enemy-count-text.textContent', document.getElementById('enemy-count-text').textContent = `${enemies.length}기`);
+  document.getElementById('enemy-count-text').textContent = `${enemies.length}기`;
   document.getElementById('gem-text').textContent = `${player.gems} / 3`;
   document.getElementById('combo-text').textContent = `${player.combo}x`;
 
@@ -1355,8 +1367,8 @@ function updateHUD() {
     heal: ['치유 중', '#2ea043'],
     lava1: ['용암 화상!', '#da3633'],
     lava2: ['용암 화상!', '#da3633'],
-    ice: ['빙판 초가속', '#58a6ff'],
-    poison: ['늪지 감속', '#8957e5'],
+    ice: ['빙판 (미끄러움)', '#58a6ff'],
+    poison: ['늪지 (고마찰)', '#8957e5'],
     rage: ['분노 2배', '#d29922'],
     shield: ['수호 무적', '#3fb950'],
     vortex: ['중력 흡입', '#a371f7']
@@ -1608,13 +1620,13 @@ function endGame(isVictory) {
   gameState = 'gameover';
   overlay.classList.remove('hidden');
   if (isVictory) {
-    overlayTitle.textContent = '승리! 군단 상호 충돌의 제왕!';
+    overlayTitle.textContent = '승리! 질량 물리 법칙의 제왕!';
     overlayTitle.style.color = '#7ee787';
-    overlayDesc.innerHTML = `십자가 군주 보스를 물리쳤습니다! (최종 연쇄 충돌: ${player.combo}x)<br>적들끼리 서로 부딪히며 자멸하는 상호 SAT 물리 법칙을 완벽히 활용하셨습니다.`;
+    overlayDesc.innerHTML = `십자가 군주 보스를 물리쳤습니다! (최종 연쇄 충돌: ${player.combo}x)<br>질량 비례 운동량 법칙과 지형 마찰력을 완벽히 제어하셨습니다.`;
   } else {
     overlayTitle.textContent = '패배... 쓰러졌습니다';
     overlayTitle.style.color = '#f85149';
-    overlayDesc.innerHTML = '체력이 모두 소진되었습니다. [적 소환] 버튼과 [Q] 키 변신을 활용해 더 거대한 난전을 만들어보세요!';
+    overlayDesc.innerHTML = '체력이 모두 소진되었습니다. 질량 차이를 이용한 충돌과 빙판 미끄러움을 활용해 다시 도전해보세요!';
   }
   startBtn.textContent = '다시 플레이';
 }
